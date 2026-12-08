@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GratisFX App</title>
+<meta name="theme-color" content="#05090b">
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{--ink:#05090b;--ink2:#0c1719;--line:#1d3a38;--g:#3be27a;--g2:#8dffb4;--t:#27d3c3;--paper:#eef3f2;--mute:#9db5b1;--buy:#3be27a;--sell:#ff7a6b;
+--serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:radial-gradient(800px 380px at 85% -8%,rgba(59,226,122,.2),transparent 60%),var(--ink);color:var(--paper);font:15px/1.5 var(--sans);min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:var(--serif);line-height:1.15}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{padding:14px 0 6px}
+header .wrap{display:flex;justify-content:space-between;align-items:center}
+.brand{font:700 1.25rem var(--serif)}
+.g{background:linear-gradient(90deg,var(--g),var(--t));-webkit-background-clip:text;background-clip:text;color:transparent}
+.demo{font-size:.72rem;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.view{padding:12px 0 20px}.view[hidden]{display:none}
+h2{font-size:1.5rem;margin-bottom:6px}
+.sub{color:var(--mute)}
+.card{background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:.9rem}
+input[type=text],input[type=email],input[type=time]{width:100%;background:var(--ink);border:1px solid var(--line);border-radius:8px;color:var(--paper);padding:12px;font:inherit}
+input:focus-visible,button:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
+.btn{display:block;width:100%;margin-top:16px;padding:13px 18px;border-radius:8px;border:2px solid var(--g);background:linear-gradient(135deg,var(--g),var(--t));color:#03140a;font:700 1rem var(--sans);cursor:pointer;text-align:center;text-decoration:none}
+.btn.ghost{background:none;color:var(--g2)}
+.btn.sm{display:inline-block;width:auto;margin-top:0;padding:8px 14px;font-size:.85rem}
+.msg{margin-top:14px;border-radius:10px;padding:12px;font-size:.9rem}
+.msg.ok{background:rgba(59,226,122,.12);border:1px solid var(--g)}
+.msg.warn{background:rgba(255,122,107,.1);border:1px solid var(--sell)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--ink2);color:var(--mute);border-radius:999px;padding:6px 14px;font:600 .85rem var(--sans);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--g);color:#03140a;border-color:var(--g)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sig .top{display:flex;justify-content:space-between;align-items:center}
+.sig b.s{font:700 1.15rem var(--serif)}
+.tag{font-size:.7rem;color:var(--mute);margin-left:8px}
+.pill{font:700 .78rem var(--sans);padding:3px 10px;border-radius:999px}
+.pill.buy{background:rgba(59,226,122,.15);color:var(--buy)}.pill.sell{background:rgba(255,122,107,.15);color:var(--sell)}
+.lv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;font-size:.78rem;color:var(--mute)}
+.lv b{display:block;color:var(--paper);font-size:.95rem}
+.when{font-size:.75rem;color:var(--mute);margin-top:8px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tg:last-child{border:0}
+.sw{flex:none;width:46px;height:26px;border-radius:999px;background:#22393a;border:0;position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-pressed=true]{background:var(--g)}.sw[aria-pressed=true]::after{left:23px}
+.assets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:6px}
+.seg button{flex:1;background:none;border:0;color:var(--mute);padding:10px 4px;font:600 .85rem var(--sans);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--g);color:#03140a}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(5,9,11,.96);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav .in{max-width:640px;margin:0 auto;display:flex}
+nav button{flex:1;background:none;border:0;color:var(--mute);font:600 .75rem var(--sans);padding:6px 0;cursor:pointer}
+nav button[aria-selected=true]{color:var(--g2)}
+nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
+#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);background:var(--ink2);border:1px solid var(--g);border-radius:12px;padding:10px 16px;z-index:20;transition:transform .3s;max-width:92vw;font-size:.9rem}
+#toast.on{transform:translate(-50%,0)}
+.small{font-size:.76rem;color:var(--mute);margin-top:18px}
+@media (prefers-reduced-motion:reduce){#toast,.sw::after{transition:none}}
+</style>
+</head>
+<body>
+<div id="toast" role="status" aria-live="polite"></div>
+<header><div class="wrap"><span class="brand"><span class="g">GratisFX</span></span><span class="demo">Prototipo, datos de ejemplo</span></div></header>
+<main class="wrap">
+
+<section class="view" id="v-login">
+  <h2>Entra a tu zona de señales GRATIS</h2>
+  <p class="sub">Valida tu cuenta del broker y recibe en la app las señales que tú elijas.</p>
+  <div class="card">
+    <label for="em">Correo</label><input type="email" id="em" placeholder="tucorreo@email.com" autocomplete="email">
+    <label for="ac">Número de cuenta del broker</label><input type="text" id="ac" inputmode="numeric" placeholder="Ej. 1234567">
+    <button class="btn" id="val">Validar mi cuenta</button>
+    <div id="vmsg" aria-live="polite"></div>
+  </div>
+  <p class="small">Demo: cualquier número de 5 o más cifras valida. Usa 000000 para ver el caso de cuenta no vinculada.</p>
+</section>
+
+<section class="view" id="v-signals" hidden>
+  <div class="row"><h2>Señales</h2><button class="btn ghost sm" id="sim">Simular señal</button></div>
+  <p class="sub" id="mine"></p>
+  <div class="chips" id="chips" role="group" aria-label="Filtrar por mercado"></div>
+  <div id="feed"></div>
+</section>
+
+<section class="view" id="v-prefs" hidden>
+  <h2>Tus señales</h2>
+  <p class="sub">Elige qué mercados y activos quieres recibir. Se guarda solo.</p>
+  <div id="mk"></div>
+  <div class="card"><b>Tipo de operación</b>
+    <div class="seg" id="side" role="group" aria-label="Tipo de operación"></div></div>
+  <div class="card"><b>Notificaciones</b>
+    <div class="tg"><span>Avisarme en este dispositivo</span><button class="sw" id="push" aria-pressed="false" aria-label="Notificaciones"></button></div>
+    <div class="tg"><span>Sonido</span><button class="sw" id="snd" aria-pressed="true" aria-label="Sonido"></button></div>
+    <div class="tg"><span>No molestar</span><button class="sw" id="dnd" aria-pressed="false" aria-label="No molestar"></button></div>
+    <div class="row" id="dndt" style="gap:10px;margin-top:6px" hidden><input type="time" id="d1" value="22:00" aria-label="Desde"><input type="time" id="d2" value="07:00" aria-label="Hasta"></div>
+  </div>
+</section>
+
+<section class="view" id="v-acct" hidden>
+  <h2>Mi cuenta</h2>
+  <div class="card"><div class="row"><span id="aem" class="sub"></span><span class="pill buy">Validada</span></div>
+    <p class="sub" style="margin-top:6px">Cuenta del broker: <b id="aac" style="color:var(--paper)"></b></p>
+    <p class="sub">Plan: <b style="color:var(--paper)">Señales GRATIS</b></p></div>
+  <div class="card"><b>También en Telegram</b><p class="sub">Recibe las mismas señales con Valentina.</p><a class="btn ghost sm" style="margin-top:10px" href="#">Conectar Telegram</a></div>
+  <div class="card"><b>Más herramientas</b><p class="sub">Scanners y GoldMoney, según el saldo de tu cuenta.</p><a class="btn ghost sm" style="margin-top:10px" href="#">Quiero saber más</a></div>
+  <button class="btn ghost" id="out">Cerrar sesión (demo)</button>
+  <p class="small">Operar con CFDs, forex, oro y crypto conlleva un alto riesgo y puedes perder parte o todo tu capital. Las señales son informativas, no son asesoría financiera ni garantizan resultados.</p>
+</section>
+</main>
+
+<nav id="nav" hidden><div class="in">
+  <button data-v="signals" aria-selected="true"><i>&#9889;</i>Señales</button>
+  <button data-v="prefs" aria-selected="false"><i>&#9881;</i>Preferencias</button>
+  <button data-v="acct" aria-selected="false"><i>&#9786;</i>Cuenta</button>
+</div></nav>
+
+<script>
+var MK = {gold:"Oro", fx:"Divisas", idx:"Bolsa", crypto:"Crypto"};
+var AS = [ /* datos de ejemplo */
+ {s:"XAUUSD",m:"gold",b:2650,d:2,r:.004},{s:"EURUSD",m:"fx",b:1.085,d:4,r:.0025},{s:"GBPUSD",m:"fx",b:1.27,d:4,r:.0025},
+ {s:"USDJPY",m:"fx",b:150.2,d:3,r:.0025},{s:"AUDUSD",m:"fx",b:.655,d:4,r:.0025},{s:"NAS100",m:"idx",b:20500,d:1,r:.004},
+ {s:"US30",m:"idx",b:43000,d:1,r:.004},{s:"BTCUSD",m:"crypto",b:95000,d:0,r:.012},{s:"ETHUSD",m:"crypto",b:3500,d:1,r:.014}];
+var $ = function(i){ return document.getElementById(i); };
+var S = { user:null, sigs:[], p:{ off:{}, side:"both", push:false, snd:true, dnd:false, d1:"22:00", d2:"07:00" } };
+var filt = "all";
+function save(){ try{ localStorage.setItem("gfx_app", JSON.stringify({user:S.user,p:S.p,sigs:S.sigs})); }catch(e){} }
+function load(){ try{ var x = JSON.parse(localStorage.getItem("gfx_app")||"null"); if(x){ S.user=x.user; S.p=x.p; S.sigs=x.sigs||[]; } }catch(e){} }
+
+function mk(sym, ago){
+  var a = AS.filter(function(x){return x.s===sym;})[0], buy = Math.random() > .5, e = a.b*(1+(Math.random()-.5)*.004), k = a.b*a.r, f = function(v){return v.toFixed(a.d);};
+  return { s:a.s, m:a.m, side:buy?"Compra":"Venta", e:f(e), sl:f(buy?e-k:e+k), t1:f(buy?e+k*1.5:e-k*1.5), t2:f(buy?e+k*2.5:e-k*2.5), ts:Date.now()-(ago||0)*6e4 };
+}
+function seed(){ S.sigs = [3,18,55,130,260,410].map(function(m,i){ return mk(AS[(i*2+1)%AS.length].s, m); }); }
+function off(sym){ return !!S.p.off[sym]; }
+function wants(g){ return !off(g.s) && (S.p.side==="both" || (S.p.side==="buy")===(g.side==="Compra")); }
+function ago(ts){ var m = Math.round((Date.now()-ts)/6e4); return m<1?"ahora":m<60?"hace "+m+" min":"hace "+Math.round(m/60)+" h"; }
+
+function renderFeed(){
+  var on = Object.keys(MK).filter(function(k){ return AS.some(function(a){return a.m===k && !off(a.s);}); });
+  $("mine").textContent = on.length ? "Recibes: " + on.map(function(k){return MK[k];}).join(", ") : "No tienes activos seleccionados. Ajusta tus preferencias.";
+  $("chips").innerHTML = "";
+  [["all","Todas"]].concat(Object.keys(MK).map(function(k){return [k,MK[k]];})).forEach(function(c){
+    var b = document.createElement("button"); b.className="chip"; b.textContent=c[1]; b.setAttribute("aria-pressed", filt===c[0]);
+    b.onclick = function(){ filt=c[0]; renderFeed(); }; $("chips").appendChild(b); });
+  var l = S.sigs.filter(function(g){ return wants(g) && (filt==="all"||g.m===filt); });
+  $("feed").innerHTML = l.length ? l.map(function(g){ return "<div class='card sig'><div class='top'><span><b class='s'>"+g.s+"</b><span class='tag'>"+MK[g.m]+"</span></span><span class='pill "+(g.side==="Compra"?"buy":"sell")+"'>"+g.side+"</span></div>"+
+    "<div class='lv'><span>Entrada<b>"+g.e+"</b></span><span>Stop loss<b>"+g.sl+"</b></span><span>TP 1<b>"+g.t1+"</b></span><span>TP 2<b>"+g.t2+"</b></span></div><div class='when'>"+ago(g.ts)+"</div></div>"; }).join("")
+    : "<div class='card sub'>No hay señales con tus filtros todavía.</div>";
+}
+function sw(id, on){ $(id).setAttribute("aria-pressed", on); }
+function renderPrefs(){
+  $("mk").innerHTML = "";
+  Object.keys(MK).forEach(function(k){
+    var list = AS.filter(function(a){return a.m===k;}), allOn = list.every(function(a){return !off(a.s);});
+    var d = document.createElement("div"); d.className="card";
+    d.innerHTML = "<div class='row'><b>"+MK[k]+"</b><button class='sw' aria-pressed='"+allOn+"' aria-label='"+MK[k]+"'></button></div><div class='assets'></div>";
+    d.querySelector(".sw").onclick = function(){ list.forEach(function(a){ if(allOn) S.p.off[a.s]=1; else delete S.p.off[a.s]; }); save(); renderPrefs(); };
+    list.forEach(function(a){ var c=document.createElement("button"); c.className="chip"; c.textContent=a.s; c.setAttribute("aria-pressed", !off(a.s));
+      c.onclick=function(){ if(off(a.s)) delete S.p.off[a.s]; else S.p.off[a.s]=1; save(); renderPrefs(); }; d.querySelector(".assets").appendChild(c); });
+    $("mk").appendChild(d); });
+  $("side").innerHTML = "";
+  [["both","Compra y venta"],["buy","Solo compra"],["sell","Solo venta"]].forEach(function(o){ var b=document.createElement("button"); b.textContent=o[1]; b.setAttribute("aria-pressed", S.p.side===o[0]);
+    b.onclick=function(){ S.p.side=o[0]; save(); renderPrefs(); }; $("side").appendChild(b); });
+  sw("push", S.p.push && window.Notification && Notification.permission==="granted"); sw("snd", S.p.snd); sw("dnd", S.p.dnd);
+  $("dndt").hidden = !S.p.dnd; $("d1").value=S.p.d1; $("d2").value=S.p.d2;
+}
+function toast(t){ var e=$("toast"); e.textContent=t; e.className="on"; clearTimeout(toast.h); toast.h=setTimeout(function(){ e.className=""; }, 3500); }
+function quiet(){ if(!S.p.dnd) return false; var n=new Date(), m=n.getHours()*60+n.getMinutes(), f=function(v){var p=v.split(":");return +p[0]*60+ +p[1];}, a=f(S.p.d1), b=f(S.p.d2); return a<=b ? (m>=a&&m<b) : (m>=a||m<b); }
+function beep(){ try{ var c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=.08; o.start(); o.stop(c.currentTime+.18); }catch(e){} }
+function incoming(){
+  var pool = AS.filter(function(a){return !off(a.s);}); if(!pool.length){ toast("Activa al menos un activo para recibir señales."); return; }
+  var g = mk(pool[Math.floor(Math.random()*pool.length)].s); S.sigs.unshift(g); save();
+  if(!wants(g)){ renderFeed(); toast("Llegó una señal que tu filtro de tipo oculta."); return; }
+  renderFeed();
+  if(quiet()) return;
+  toast("Nueva señal: " + g.s + " " + g.side);
+  if(S.p.snd) beep();
+  if(S.p.push && window.Notification && Notification.permission==="granted"){ try{ new Notification("Nueva señal GratisFX", {body: g.s + " " + g.side}); }catch(e){} }
+}
+function show(v){
+  ["login","signals","prefs","acct"].forEach(function(x){ $("v-"+x).hidden = (x!==v); });
+  $("nav").hidden = (v==="login");
+  document.querySelectorAll("nav button").forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-v")===v); });
+  if(v==="signals") renderFeed(); if(v==="prefs") renderPrefs();
+  if(v==="acct"){ $("aem").textContent=S.user.em; $("aac").textContent="••••"+S.user.ac.slice(-3); }
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(function(b){ b.onclick=function(){ show(b.getAttribute("data-v")); }; });
+
+$("val").onclick = function(){
+  var em=$("em").value.trim(), ac=$("ac").value.replace(/\D/g,""), m=$("vmsg");
+  if(!/^\S+@\S+\.\S+$/.test(em)){ m.innerHTML="<div class='msg warn'>Escribe un correo válido.</div>"; return; }
+  if(ac.length<5){ m.innerHTML="<div class='msg warn'>Escribe tu número de cuenta (5 cifras o más).</div>"; return; }
+  m.innerHTML="<div class='msg'>Validando tu cuenta...</div>"; $("val").disabled=true;
+  setTimeout(function(){ $("val").disabled=false;
+    if(/^0+$/.test(ac)){ m.innerHTML="<div class='msg warn'><b>Tu cuenta aún no está vinculada a nuestro perfil.</b><br>Te enviaremos las indicaciones y el documento para trasladarla. Cuando lo hagas, vuelve a validar.</div>"; return; }
+    S.user={em:em,ac:ac}; if(!S.sigs.length) seed(); save();
+    m.innerHTML="<div class='msg ok'><b>Cuenta validada.</b> Ya tienes acceso GRATIS a las señales.</div>"; setTimeout(function(){ show("signals"); }, 900);
+  }, 1300);
+};
+$("sim").onclick = incoming;
+$("push").onclick = function(){
+  if(S.p.push){ S.p.push=false; save(); renderPrefs(); return; }
+  if(!window.Notification){ toast("Este navegador no admite notificaciones."); return; }
+  Notification.requestPermission().then(function(r){ S.p.push = (r==="granted"); if(r!=="granted") toast("Permiso de notificaciones no concedido."); save(); renderPrefs(); });
+};
+$("snd").onclick = function(){ S.p.snd=!S.p.snd; save(); renderPrefs(); };
+$("dnd").onclick = function(){ S.p.dnd=!S.p.dnd; save(); renderPrefs(); };
+$("d1").onchange = function(){ S.p.d1=this.value; save(); }; $("d2").onchange = function(){ S.p.d2=this.value; save(); };
+$("out").onclick = function(){ S.user=null; save(); show("login"); };
+
+load(); show(S.user ? "signals" : "login");
+</script>
+</body>
+</html>

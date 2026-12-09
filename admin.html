@@ -61,6 +61,8 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
   <button data-v="pending" aria-selected="true">Pendientes<span class="cnt" id="cp" hidden>0</span></button>
   <button data-v="accounts" aria-selected="false">Cuentas</button>
   <button data-v="signals" aria-selected="false">Señales</button>
+  <button data-v="verify" aria-selected="false">Verificación</button>
+  <button data-v="inbox" aria-selected="false">Entrantes<span class="cnt" id="cin" hidden>0</span></button>
   <button data-v="stats" aria-selected="false">Resumen</button>
 </div></nav>
 <div class="wrap">
@@ -71,6 +73,10 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
     <div id="la"></div>
   </section>
   <section class="view" id="v-signals" hidden>
+    <div class="card"><h2 style="font-size:1.1rem">Conectar scanners (TradingView y MT5)</h2>
+      <p class="sub">Envía cada alerta a esta dirección. Cambia TU_SIGNAL_KEY por tu clave y el nombre después de src= por el del scanner:</p>
+      <input id="whurl" readonly value="https://www.moneymentors.pro/_functions/gfx/signal?key=TU_SIGNAL_KEY&src=nombre-del-scanner">
+      <p class="sub" style="margin-top:8px">Las señales llegan primero a la pestaña Entrantes para revisarlas.</p></div>
     <div class="card"><h2 style="font-size:1.1rem">Enviar señal manual</h2>
       <div class="row" style="gap:8px"><div style="flex:1 1 130px"><label for="sa">Activo</label><input id="sa" list="al" placeholder="EURUSD"><datalist id="al"><option>XAUUSD<option>EURUSD<option>GBPUSD<option>USDJPY<option>AUDUSD<option>NAS100<option>US30<option>BTCUSD<option>ETHUSD</datalist></div>
         <div style="flex:1 1 130px"><label for="sd">Operación</label><select id="sd"><option value="buy">Compra</option><option value="sell">Venta</option></select></div></div>
@@ -80,6 +86,25 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
     <div id="ls"></div>
   </section>
   <section class="view" id="v-stats" hidden><div id="lst"></div></section>
+  <section class="view" id="v-verify" hidden>
+    <div class="card"><h2 style="font-size:1.1rem">1. Planes según el capital</h2>
+      <p class="sub">Capital mínimo para cada plan, en la misma moneda del CSV. Déjalo en 0 para no usarlo.</p>
+      <div class="row" style="gap:8px"><div style="flex:1 1 130px"><label for="t1">Scanners desde</label><input id="t1" type="number" min="0"></div><div style="flex:1 1 130px"><label for="t2">GoldMoney desde</label><input id="t2" type="number" min="0"></div></div>
+      <div class="acts"><button id="savecfg">Guardar</button></div><div class="sub" id="cfginfo" style="margin-top:8px"></div></div>
+    <div class="card"><h2 style="font-size:1.1rem">2. Subir el CSV del broker</h2>
+      <p class="sub">Las cuentas pendientes que aparezcan en el archivo se aprueban solas, con el plan que corresponda a su capital. Sube el archivo completo cada vez que lo descargues.</p>
+      <input type="file" id="csv" accept=".csv,text/csv,.txt">
+      <div id="map" hidden>
+        <div class="row" style="gap:8px"><div style="flex:1 1 150px"><label for="mc">Columna de la cuenta</label><select id="mc"></select></div><div style="flex:1 1 150px"><label for="me">Columna del correo</label><select id="me"></select></div><div style="flex:1 1 150px"><label for="mk">Columna del capital</label><select id="mk"></select></div></div>
+        <div class="sub" id="prev" style="margin-top:8px"></div>
+        <div class="acts"><button id="imp">Importar y verificar</button></div></div>
+      <div id="impmsg"></div></div>
+  </section>
+  <section class="view" id="v-inbox" hidden>
+    <div class="card"><h2 style="font-size:1.1rem">Fuentes de señales</h2>
+      <p class="sub">Cada scanner tiene un nombre: el valor de <b>src=</b> en su dirección. Mientras no actives la publicación automática, sus señales esperan tu revisión.</p><div id="srcs"></div></div>
+    <div id="li"></div>
+  </section>
 </div>
 </div>
 
@@ -109,7 +134,7 @@ function accountCard(a){
   var acts = "";
   if(a.status !== "approved") acts += "<button data-a='approve'>Aprobar</button>";
   if(a.status === "pending") acts += "<button class='no' data-a='reject'>Rechazar</button>";
-  if(a.status === "approved") acts += "<button class='no' data-a='revoke'>Revocar</button>";
+  if(a.status === "approved") acts += "<button class='no' data-a='revoke'>Revocar</button><button class='gh' data-a='pin'>Nuevo PIN</button>";
   acts += "<button class='gh' data-a='remove'>Eliminar</button>";
   d.innerHTML = "<div class='row'><b>"+esc(a.email)+"</b><span class='pill "+a.status+"'>"+ST[a.status]+"</span></div>"+
     "<div class='sub'>Cuenta <b style='color:var(--paper)'>"+esc(a.account)+"</b> &middot; origen: "+esc(a.source||"app")+" &middot; "+ago(a.createdAt)+(a.note?" &middot; nota: "+esc(a.note):"")+"</div>"+
@@ -120,6 +145,9 @@ function accountCard(a){
   return d;
 }
 async function act(a, action, d){
+  if(action === "pin"){ if(!confirm("Se generará un PIN nuevo y se cerrará la sesión de "+a.email+". ¿Continuar?")) return;
+    var rp = await api("POST","admin_pin_reset",{body:{id:a.id}});
+    if(rp.status===200) prompt("PIN nuevo de "+a.email+" (cópialo y envíaselo):", rp.json.pin); else toast("No se pudo generar el PIN"); return; }
   if(action === "remove"){ if(!confirm("¿Eliminar definitivamente la cuenta de "+a.email+"?")) return;
     var r0 = await api("POST","admin_remove",{body:{kind:"account", id:a.id}}); toast(r0.status===200 ? "Cuenta eliminada" : "No se pudo eliminar"); return reload(); }
   if(action === "revoke" && !confirm("¿Revocar el acceso de "+a.email+"?")) return;
@@ -158,11 +186,11 @@ async function loadStats(){
   $("lst").innerHTML = "<div class='stats'><div><b>"+s.pending+"</b><span class='sub'>Pendientes</span></div><div><b>"+s.approved+"</b><span class='sub'>Aprobadas</span></div><div><b>"+s.rejected+"</b><span class='sub'>Rechazadas</span></div><div><b>"+s.revoked+"</b><span class='sub'>Revocadas</span></div><div><b>"+s.total+"</b><span class='sub'>Total</span></div><div><b>"+s.signals24h+"</b><span class='sub'>Señales 24 h</span></div></div>"+
     "<div class='card'><h2 style='font-size:1.05rem'>Por origen</h2><table><tr><th>Origen</th><th>Registros</th><th>Aprobadas</th><th>Tasa</th></tr>"+(rows||"<tr><td colspan='4' class='sub'>Sin datos</td></tr>")+"</table></div>";
 }
-function reload(){ loadPending(); if(view==="accounts") loadAccounts(); if(view==="stats") loadStats(); }
+function reload(){ loadPending(); loadInbox(true); if(view==="accounts") loadAccounts(); if(view==="stats") loadStats(); }
 function show(v){
-  view = v; ["pending","accounts","signals","stats"].forEach(function(x){ $("v-"+x).hidden = (x!==v); });
+  view = v; ["pending","accounts","signals","verify","inbox","stats"].forEach(function(x){ $("v-"+x).hidden = (x!==v); });
   document.querySelectorAll("nav button").forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-v")===v); });
-  if(v==="pending") loadPending(); if(v==="accounts") loadAccounts(); if(v==="signals") loadSignals(); if(v==="stats") loadStats();
+  if(v==="pending") loadPending(); if(v==="accounts") loadAccounts(); if(v==="signals") loadSignals(); if(v==="stats") loadStats(); if(v==="verify") loadCfg(); if(v==="inbox") loadInbox();
 }
 document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){ show(b.getAttribute("data-v")); }; });
 $("q").oninput = function(){ clearTimeout($("q").h); $("q").h = setTimeout(loadAccounts, 350); }; $("fs").onchange = loadAccounts;
@@ -173,6 +201,92 @@ $("sendsig").onclick = async function(){
   var r = await api("POST","admin_signal",{body:b});
   if(r.status===200){ toast("Señal enviada"); ["sa","se","ss","s1","s2"].forEach(function(i){ $(i).value=""; }); loadSignals(); } else toast("No se pudo enviar la señal.");
 };
+
+/*CSV*/
+function parseCSV(t){ t=t.replace(/^\uFEFF/,""); var first=t.split(/\r?\n/)[0]; var d=[",",";","\t"].sort(function(a,b){ return first.split(b).length-first.split(a).length; })[0]; var rows=[],row=[],f="",q=false;
+  for(var i=0;i<t.length;i++){ var c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; }
+    else if(c==='"') q=true; else if(c===d){ row.push(f); f=""; }
+    else if(c==="\n"||c==="\r"){ if(c==="\r"&&t[i+1]==="\n") i++; row.push(f); f=""; if(row.length>1||row[0]!=="") rows.push(row); row=[]; }
+    else f+=c; }
+  if(f!==""||row.length){ row.push(f); if(row.length>1||row[0]!=="") rows.push(row); } return rows; }
+function num(v){ var s=String(v==null?"":v).replace(/[^\d.,\-]/g,""); if(!s) return 0; var c=s.lastIndexOf(","), d=s.lastIndexOf(".");
+  if(c>-1&&d>-1) s = c>d ? s.replace(/\./g,"").replace(",",".") : s.replace(/,/g,""); else if(c>-1) s = /,\d{3}$/.test(s) ? s.replace(/,/g,"") : s.replace(",",".");
+  return parseFloat(s)||0; }
+/*FIN*/
+
+/* ---- verificación con CSV ---- */
+var ROWS = [];
+function opts(sel, h, optional, def){ sel.innerHTML = (optional?"<option value=''>(no usar)</option>":"") + h.map(function(x,i){ return "<option value='"+i+"'>"+esc(x||("columna "+(i+1)))+"</option>"; }).join(""); sel.value = def>=0 ? String(def) : (optional?"":"0"); }
+function guess(h, re){ for(var i=0;i<h.length;i++) if(re.test(String(h[i]).toLowerCase())) return i; return -1; }
+function fillMap(){
+  if(ROWS.length<2){ $("impmsg").innerHTML="<div class='msg bad'>El archivo no tiene datos.</div>"; $("map").hidden=true; return; }
+  var h = ROWS[0].map(function(x){ return String(x).trim(); });
+  opts($("mc"),h,false,guess(h,/account|cuenta|login|acct|n[uú]mero|number|\bid\b/)); opts($("me"),h,true,guess(h,/e-?mail|correo/)); opts($("mk"),h,true,guess(h,/balance|equity|capital|deposit|dep[oó]sito|saldo|fund/));
+  $("map").hidden=false; $("impmsg").innerHTML=""; $("prev").textContent = (ROWS.length-1)+" filas. Primera fila: "+ROWS[1].join(" | ").slice(0,160);
+}
+$("csv").onchange = function(){ var f=this.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ ROWS=parseCSV(String(rd.result)); fillMap(); }; rd.readAsText(f); };
+async function loadCfg(){
+  var r = await api("GET","admin_config"); if(r.status!==200) return;
+  $("t1").value = r.json.tiers.scanners||""; $("t2").value = r.json.tiers.goldmoney||"";
+  $("cfginfo").textContent = "Cuentas del broker en la base: "+r.json.brokerRows+(r.json.lastImport ? ". Última importación: "+new Date(r.json.lastImport).toLocaleString() : ".");
+}
+$("savecfg").onclick = async function(){ var r = await api("POST","admin_config_save",{body:{scanners:$("t1").value, goldmoney:$("t2").value}}); toast(r.status===200?"Planes guardados":"No se pudo guardar"); loadCfg(); };
+$("imp").onclick = async function(){
+  var ic=+$("mc").value, ie=$("me").value===""?-1:+$("me").value, ik=$("mk").value===""?-1:+$("mk").value, m=$("impmsg");
+  var data = ROWS.slice(1).map(function(r){ return {account:String(r[ic]||"").replace(/\D/g,""), email: ie>=0?String(r[ie]||"").trim().toLowerCase():"", capital: ik>=0?num(r[ik]):0}; }).filter(function(x){ return x.account.length>=5; });
+  if(!data.length){ m.innerHTML="<div class='msg bad'>No se encontraron cuentas válidas. Revisa la columna de la cuenta.</div>"; return; }
+  if(!confirm("Se importarán "+data.length+" cuentas y se verificarán las pendientes. ¿Continuar?")) return;
+  var ins=0, upd=0; $("imp").disabled=true;
+  for(var i=0;i<data.length;i+=250){
+    m.innerHTML="<div class='msg'>Importando... "+Math.min(i+250,data.length)+" de "+data.length+"</div>";
+    var r = await api("POST","admin_import",{body:{rows:data.slice(i,i+250)}});
+    if(r.status!==200){ m.innerHTML="<div class='msg bad'>Falló la importación en el bloque "+(i/250+1)+" (error "+r.status+"). Puedes repetirla: no duplica datos.</div>"; $("imp").disabled=false; return; }
+    ins+=r.json.inserted; upd+=r.json.updated; }
+  m.innerHTML="<div class='msg'>Verificando cuentas pendientes...</div>";
+  var v = await api("POST","admin_rematch",{body:{}}); $("imp").disabled=false;
+  if(v.status!==200){ m.innerHTML="<div class='msg bad'>Se importó el archivo, pero falló la verificación (error "+v.status+"). Vuelve a pulsar Importar.</div>"; return; }
+  var x = v.json;
+  m.innerHTML = "<div class='msg ok'><b>Listo.</b><br>Importadas: "+ins+" nuevas y "+upd+" actualizadas.<br>Cuentas aprobadas automáticamente: <b>"+x.approved+"</b><br>Pendientes que siguen sin aparecer en el CSV: "+x.stillPending+"<br>Cuentas que subieron de plan: "+x.upgraded+
+    (x.missing.length ? "<br>Aprobadas que ya no aparecen en el CSV (revísalas): "+x.missing.map(esc).join(", ") : "")+"</div>";
+  loadCfg(); reload();
+};
+
+/* ---- bandeja de señales entrantes ---- */
+var AUTO = [], STL = {review:"Por revisar", published:"Publicada", error:"No se pudo leer", discarded:"Descartada"};
+async function loadInbox(quiet){
+  var r = await api("GET","admin_inbox"); if(r.status!==200) return;
+  AUTO = r.json.auto||[]; var items = r.json.items, rev = items.filter(function(x){ return x.state==="review"; }).length;
+  $("cin").hidden = !rev; $("cin").textContent = rev;
+  if(quiet && view!=="inbox") return;
+  var known = {}; items.forEach(function(i){ known[i.source]=1; }); AUTO.forEach(function(a){ known[a]=1; });
+  var sb = $("srcs"); sb.innerHTML = "";
+  Object.keys(known).forEach(function(k){
+    var l = document.createElement("label"), c = document.createElement("input"); l.style.cssText = "display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--paper);font-size:.9rem"; c.type="checkbox"; c.style.width="auto"; c.checked = AUTO.indexOf(k)>-1;
+    c.onchange = async function(){ var next = AUTO.filter(function(x){ return x!==k; }); if(c.checked) next.push(k);
+      var rs = await api("POST","admin_sources_save",{body:{auto:next}}); toast(rs.status===200 ? (c.checked?"Publicación automática activada: ":"Desactivada: ")+k : "No se pudo guardar"); loadInbox(); };
+    l.appendChild(c); l.appendChild(document.createTextNode("Publicar automáticamente: "+k)); sb.appendChild(l); });
+  if(!Object.keys(known).length) sb.innerHTML = "<span class='sub'>Aún no ha llegado ninguna señal.</span>";
+  var box = $("li"); box.innerHTML = "";
+  if(!items.length){ box.innerHTML = "<div class='card sub'>No hay mensajes entrantes.</div>"; return; }
+  items.forEach(function(i){ box.appendChild(inboxCard(i)); });
+}
+function inboxCard(i){
+  var d = document.createElement("div"); d.className = "card"; var p = i.parsed||{}, open = (i.state==="review"||i.state==="error");
+  d.innerHTML = "<div class='row'><b>"+esc(i.source)+"</b><span class='pill "+(i.state==="published"?"approved":i.state==="review"?"pending":"rejected")+"'>"+STL[i.state]+"</span></div><div class='sub'>"+ago(i.ts)+(i.reason?" &middot; "+esc(i.reason):"")+"</div>"+
+    "<details style='border:0;padding:6px 0'><summary class='sub'>Ver mensaje original</summary><pre style='white-space:pre-wrap;word-break:break-word;font-size:.8rem;color:var(--mute)'>"+esc(i.raw)+"</pre></details>"+
+    (open ? "<div class='row' style='gap:8px'><div style='flex:1 1 100px'><label>Activo</label><input class='f-a'></div><div style='flex:1 1 100px'><label>Operación</label><select class='f-s'><option value='buy'>Compra</option><option value='sell'>Venta</option></select></div></div><div class='row' style='gap:8px'>"+
+      "<div style='flex:1 1 80px'><label>Entrada</label><input class='f-entry'></div><div style='flex:1 1 80px'><label>Stop loss</label><input class='f-sl'></div><div style='flex:1 1 80px'><label>TP 1</label><input class='f-tp1'></div><div style='flex:1 1 80px'><label>TP 2</label><input class='f-tp2'></div></div><div class='acts'><button class='pub'>Publicar</button><button class='no dis'>Descartar</button></div>" : "");
+  if(open){
+    var g = function(c){ return d.querySelector(c); };
+    g(".f-a").value = p.asset||""; g(".f-s").value = /^(sell|venta|short)/i.test(p.side||"") ? "sell" : "buy"; g(".f-entry").value = p.entry||""; g(".f-sl").value = p.sl||""; g(".f-tp1").value = p.tp1||""; g(".f-tp2").value = p.tp2||"";
+    g(".pub").onclick = async function(){ var f = {asset:g(".f-a").value, side:g(".f-s").value, entry:g(".f-entry").value, sl:g(".f-sl").value, tp1:g(".f-tp1").value, tp2:g(".f-tp2").value};
+      if(!f.asset.trim()){ toast("Falta el activo."); return; } if(!confirm("¿Publicar "+f.asset.toUpperCase()+" a los usuarios con acceso?")) return;
+      var r = await api("POST","admin_inbox_publish",{body:{id:i.id, fields:f}}); toast(r.status===200?"Señal publicada":"No se pudo publicar"); loadInbox(); };
+    g(".dis").onclick = async function(){ await api("POST","admin_inbox_discard",{body:{id:i.id}}); loadInbox(); };
+  }
+  return d;
+}
 
 function enter(){ $("login").hidden = true; $("app").hidden = false; $("out").hidden = false; show("pending"); }
 function logout(msg){ KEY=""; try{ sessionStorage.removeItem("gfx_admin"); }catch(e){} $("app").hidden = true; $("login").hidden = false; $("out").hidden = true; document.title = "GratisFX Admin"; lastPending = -1;

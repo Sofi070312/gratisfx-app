@@ -67,7 +67,7 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 </head>
 <body>
 <div id="toast" role="status" aria-live="polite"></div>
-<header><div class="wrap"><span class="brand"><span class="g">GratisFX</span></span><span class="demo">Prototipo, datos de ejemplo</span></div></header>
+<header><div class="wrap"><span class="brand"><span class="g">GratisFX</span></span><span class="demo">Piloto</span></div></header>
 <main class="wrap">
 
 <section class="view" id="v-login">
@@ -79,11 +79,18 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
     <button class="btn" id="val">Validar mi cuenta</button>
     <div id="vmsg" aria-live="polite"></div>
   </div>
-  <p class="small">Demo: cualquier número de 5 o más cifras valida. Usa 000000 para ver el caso de cuenta no vinculada.</p>
+  <p class="small">Revisamos tu cuenta de forma manual. Esta pantalla se actualiza sola y entrarás en cuanto sea aprobada.</p>
+</section>
+
+<section class="view" id="v-pending" hidden>
+  <h2 id="pt"></h2>
+  <p class="sub" id="pp"></p>
+  <div class="card"><div class="row"><span class="sub">Cuenta del broker</span><b id="pac"></b></div></div>
+  <button class="btn ghost" id="pout">Salir</button>
 </section>
 
 <section class="view" id="v-signals" hidden>
-  <div class="row"><h2>Señales</h2><button class="btn ghost sm" id="sim">Simular señal</button></div>
+  <div class="row"><h2>Señales</h2><button class="btn ghost sm" id="sim">Actualizar</button></div>
   <p class="sub" id="mine"></p>
   <div class="chips" id="chips" role="group" aria-label="Filtrar por mercado"></div>
   <div id="feed"></div>
@@ -107,10 +114,10 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
   <h2>Mi cuenta</h2>
   <div class="card"><div class="row"><span id="aem" class="sub"></span><span class="pill buy">Validada</span></div>
     <p class="sub" style="margin-top:6px">Cuenta del broker: <b id="aac" style="color:var(--paper)"></b></p>
-    <p class="sub">Plan: <b style="color:var(--paper)">Señales GRATIS</b></p></div>
+    <p class="sub">Plan: <b id="plan" style="color:var(--paper)">Señales GRATIS</b></p></div>
   <div class="card"><b>También en Telegram</b><p class="sub">Recibe las mismas señales con Valentina.</p><a class="btn ghost sm" style="margin-top:10px" href="#">Conectar Telegram</a></div>
   <div class="card"><b>Más herramientas</b><p class="sub">Scanners y GoldMoney, según el saldo de tu cuenta.</p><a class="btn ghost sm" style="margin-top:10px" href="#">Quiero saber más</a></div>
-  <button class="btn ghost" id="out">Cerrar sesión (demo)</button>
+  <button class="btn ghost" id="out">Cerrar sesión</button>
   <p class="small">Operar con CFDs, forex, oro y crypto conlleva un alto riesgo y puedes perder parte o todo tu capital. Las señales son informativas, no son asesoría financiera ni garantizan resultados.</p>
 </section>
 </main>
@@ -122,25 +129,33 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 </div></nav>
 
 <script>
+var API = "https://www.moneymentors.pro/_functions/gfx";   /* dirección base de la API (paso 2) */
 var MK = {gold:"Oro", fx:"Divisas", idx:"Bolsa", crypto:"Crypto"};
-var AS = [ /* datos de ejemplo */
- {s:"XAUUSD",m:"gold",b:2650,d:2,r:.004},{s:"EURUSD",m:"fx",b:1.085,d:4,r:.0025},{s:"GBPUSD",m:"fx",b:1.27,d:4,r:.0025},
- {s:"USDJPY",m:"fx",b:150.2,d:3,r:.0025},{s:"AUDUSD",m:"fx",b:.655,d:4,r:.0025},{s:"NAS100",m:"idx",b:20500,d:1,r:.004},
- {s:"US30",m:"idx",b:43000,d:1,r:.004},{s:"BTCUSD",m:"crypto",b:95000,d:0,r:.012},{s:"ETHUSD",m:"crypto",b:3500,d:1,r:.014}];
+var AS = [{s:"XAUUSD",m:"gold"},{s:"EURUSD",m:"fx"},{s:"GBPUSD",m:"fx"},{s:"USDJPY",m:"fx"},{s:"AUDUSD",m:"fx"},{s:"NAS100",m:"idx"},{s:"US30",m:"idx"},{s:"BTCUSD",m:"crypto"},{s:"ETHUSD",m:"crypto"}];
+var TIER = {free:"Señales GRATIS", scanners:"Scanners", goldmoney:"GoldMoney"};
+var VIEWS = ["login","pending","signals","prefs","acct"];
 var $ = function(i){ return document.getElementById(i); };
-var S = { user:null, sigs:[], p:{ off:{}, side:"both", push:false, snd:true, dnd:false, d1:"22:00", d2:"07:00" } };
+function defPrefs(){ return {off:{}, side:"both", push:false, snd:true, dnd:false, d1:"22:00", d2:"07:00"}; }
+var S = { user:null, status:"", tier:"free", sigs:[], seen:{}, base:false, p:defPrefs() };
 var filt = "all";
-function save(){ try{ localStorage.setItem("gfx_app", JSON.stringify({user:S.user,p:S.p,sigs:S.sigs})); }catch(e){} }
-function load(){ try{ var x = JSON.parse(localStorage.getItem("gfx_app")||"null"); if(x){ S.user=x.user; S.p=x.p; S.sigs=x.sigs||[]; } }catch(e){} }
 
-function mk(sym, ago){
-  var a = AS.filter(function(x){return x.s===sym;})[0], buy = Math.random() > .5, e = a.b*(1+(Math.random()-.5)*.004), k = a.b*a.r, f = function(v){return v.toFixed(a.d);};
-  return { s:a.s, m:a.m, side:buy?"Compra":"Venta", e:f(e), sl:f(buy?e-k:e+k), t1:f(buy?e+k*1.5:e-k*1.5), t2:f(buy?e+k*2.5:e-k*2.5), ts:Date.now()-(ago||0)*6e4 };
+function save(){ try{ localStorage.setItem("gfx_app2", JSON.stringify({user:S.user,status:S.status,tier:S.tier,p:S.p,sigs:S.sigs})); }catch(e){} }
+function load(){ try{ var x = JSON.parse(localStorage.getItem("gfx_app2")||"null"); if(x){ S.user=x.user; S.status=x.status||""; S.tier=x.tier||"free"; S.p=x.p||defPrefs(); S.sigs=x.sigs||[]; } }catch(e){} }
+function savePrefs(){ save(); clearTimeout(savePrefs.h); savePrefs.h = setTimeout(function(){ if(S.user) api("POST","prefs",{body:{token:S.user.token, prefs:S.p}}); }, 600); }
+
+async function api(method, route, o){
+  o = o || {};
+  var url = API + "/" + route + (o.q ? "?" + new URLSearchParams(o.q) : "");
+  try{
+    var r = await fetch(url, { method:method, headers:o.body ? {"Content-Type":"application/json"} : {}, body:o.body ? JSON.stringify(o.body) : undefined });
+    var j = null; try{ j = await r.json(); }catch(e){}
+    return { status:r.status, json:j };
+  }catch(e){ return { status:0, json:null }; }
 }
-function seed(){ S.sigs = [3,18,55,130,260,410].map(function(m,i){ return mk(AS[(i*2+1)%AS.length].s, m); }); }
+
 function off(sym){ return !!S.p.off[sym]; }
 function wants(g){ return !off(g.s) && (S.p.side==="both" || (S.p.side==="buy")===(g.side==="Compra")); }
-function ago(ts){ var m = Math.round((Date.now()-ts)/6e4); return m<1?"ahora":m<60?"hace "+m+" min":"hace "+Math.round(m/60)+" h"; }
+function ago(ts){ var m = Math.round((Date.now()-ts)/6e4); return m<1?"ahora":m<60?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":"hace "+Math.round(m/1440)+" d"; }
 
 function renderFeed(){
   var on = Object.keys(MK).filter(function(k){ return AS.some(function(a){return a.m===k && !off(a.s);}); });
@@ -150,9 +165,9 @@ function renderFeed(){
     var b = document.createElement("button"); b.className="chip"; b.textContent=c[1]; b.setAttribute("aria-pressed", filt===c[0]);
     b.onclick = function(){ filt=c[0]; renderFeed(); }; $("chips").appendChild(b); });
   var l = S.sigs.filter(function(g){ return wants(g) && (filt==="all"||g.m===filt); });
-  $("feed").innerHTML = l.length ? l.map(function(g){ return "<div class='card sig'><div class='top'><span><b class='s'>"+g.s+"</b><span class='tag'>"+MK[g.m]+"</span></span><span class='pill "+(g.side==="Compra"?"buy":"sell")+"'>"+g.side+"</span></div>"+
+  $("feed").innerHTML = l.length ? l.map(function(g){ return "<div class='card sig'><div class='top'><span><b class='s'>"+g.s+"</b><span class='tag'>"+(MK[g.m]||"")+"</span></span><span class='pill "+(g.side==="Compra"?"buy":"sell")+"'>"+g.side+"</span></div>"+
     "<div class='lv'><span>Entrada<b>"+g.e+"</b></span><span>Stop loss<b>"+g.sl+"</b></span><span>TP 1<b>"+g.t1+"</b></span><span>TP 2<b>"+g.t2+"</b></span></div><div class='when'>"+ago(g.ts)+"</div></div>"; }).join("")
-    : "<div class='card sub'>No hay señales con tus filtros todavía.</div>";
+    : "<div class='card sub'>Aún no hay señales con tus filtros. Cuando llegue una, te avisamos.</div>";
 }
 function sw(id, on){ $(id).setAttribute("aria-pressed", on); }
 function renderPrefs(){
@@ -161,62 +176,112 @@ function renderPrefs(){
     var list = AS.filter(function(a){return a.m===k;}), allOn = list.every(function(a){return !off(a.s);});
     var d = document.createElement("div"); d.className="card";
     d.innerHTML = "<div class='row'><b>"+MK[k]+"</b><button class='sw' aria-pressed='"+allOn+"' aria-label='"+MK[k]+"'></button></div><div class='assets'></div>";
-    d.querySelector(".sw").onclick = function(){ list.forEach(function(a){ if(allOn) S.p.off[a.s]=1; else delete S.p.off[a.s]; }); save(); renderPrefs(); };
+    d.querySelector(".sw").onclick = function(){ list.forEach(function(a){ if(allOn) S.p.off[a.s]=1; else delete S.p.off[a.s]; }); savePrefs(); renderPrefs(); };
     list.forEach(function(a){ var c=document.createElement("button"); c.className="chip"; c.textContent=a.s; c.setAttribute("aria-pressed", !off(a.s));
-      c.onclick=function(){ if(off(a.s)) delete S.p.off[a.s]; else S.p.off[a.s]=1; save(); renderPrefs(); }; d.querySelector(".assets").appendChild(c); });
+      c.onclick=function(){ if(off(a.s)) delete S.p.off[a.s]; else S.p.off[a.s]=1; savePrefs(); renderPrefs(); }; d.querySelector(".assets").appendChild(c); });
     $("mk").appendChild(d); });
   $("side").innerHTML = "";
   [["both","Compra y venta"],["buy","Solo compra"],["sell","Solo venta"]].forEach(function(o){ var b=document.createElement("button"); b.textContent=o[1]; b.setAttribute("aria-pressed", S.p.side===o[0]);
-    b.onclick=function(){ S.p.side=o[0]; save(); renderPrefs(); }; $("side").appendChild(b); });
+    b.onclick=function(){ S.p.side=o[0]; savePrefs(); renderPrefs(); }; $("side").appendChild(b); });
   sw("push", S.p.push && window.Notification && Notification.permission==="granted"); sw("snd", S.p.snd); sw("dnd", S.p.dnd);
   $("dndt").hidden = !S.p.dnd; $("d1").value=S.p.d1; $("d2").value=S.p.d2;
 }
 function toast(t){ var e=$("toast"); e.textContent=t; e.className="on"; clearTimeout(toast.h); toast.h=setTimeout(function(){ e.className=""; }, 3500); }
 function quiet(){ if(!S.p.dnd) return false; var n=new Date(), m=n.getHours()*60+n.getMinutes(), f=function(v){var p=v.split(":");return +p[0]*60+ +p[1];}, a=f(S.p.d1), b=f(S.p.d2); return a<=b ? (m>=a&&m<b) : (m>=a||m<b); }
 function beep(){ try{ var c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=.08; o.start(); o.stop(c.currentTime+.18); }catch(e){} }
-function incoming(){
-  var pool = AS.filter(function(a){return !off(a.s);}); if(!pool.length){ toast("Activa al menos un activo para recibir señales."); return; }
-  var g = mk(pool[Math.floor(Math.random()*pool.length)].s); S.sigs.unshift(g); save();
-  if(!wants(g)){ renderFeed(); toast("Llegó una señal que tu filtro de tipo oculta."); return; }
-  renderFeed();
-  if(quiet()) return;
+function notifyOne(g){
+  if(!wants(g) || quiet()) return;
   toast("Nueva señal: " + g.s + " " + g.side);
   if(S.p.snd) beep();
   if(S.p.push && window.Notification && Notification.permission==="granted"){ try{ new Notification("Nueva señal GratisFX", {body: g.s + " " + g.side}); }catch(e){} }
 }
+
+/* ---- pantallas ---- */
+function curView(){ return VIEWS.filter(function(x){ return !$("v-"+x).hidden; })[0]; }
 function show(v){
-  ["login","signals","prefs","acct"].forEach(function(x){ $("v-"+x).hidden = (x!==v); });
-  $("nav").hidden = (v==="login");
+  VIEWS.forEach(function(x){ $("v-"+x).hidden = (x!==v); });
+  $("nav").hidden = (v==="login" || v==="pending");
   document.querySelectorAll("nav button").forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-v")===v); });
   if(v==="signals") renderFeed(); if(v==="prefs") renderPrefs();
-  if(v==="acct"){ $("aem").textContent=S.user.em; $("aac").textContent="••••"+S.user.ac.slice(-3); }
+  if(v==="acct"){ $("aem").textContent=S.user.em; $("aac").textContent="••••"+S.user.ac.slice(-3); $("plan").textContent=TIER[S.tier]||TIER.free; }
+  if(v==="pending"){
+    var T = { pending:["Estamos revisando tu cuenta","Esto puede tardar un poco. Esta pantalla se actualiza sola y entrarás en cuanto se apruebe."],
+              rejected:["Tu cuenta aún no está vinculada a nuestro perfil","Te enviaremos las indicaciones y el documento para trasladarla. Cuando lo hagas, esta pantalla se actualizará sola."],
+              revoked:["Tu acceso está suspendido","Contacta con soporte para más información."] }[S.status] || ["Revisando tu cuenta",""];
+    $("pt").textContent = T[0]; $("pp").textContent = T[1]; $("pac").textContent = "••••" + S.user.ac.slice(-3);
+  }
   window.scrollTo(0,0);
 }
-document.querySelectorAll("nav button").forEach(function(b){ b.onclick=function(){ show(b.getAttribute("data-v")); }; });
+function go(){
+  if(!S.user) return show("login");
+  if(S.status==="approved"){ var c = curView(); show(!c || c==="login" || c==="pending" ? "signals" : c); }
+  else show("pending");
+}
+function logout(){ S.user=null; S.status=""; S.sigs=[]; S.seen={}; S.base=false; save(); go(); }
 
-$("val").onclick = function(){
-  var em=$("em").value.trim(), ac=$("ac").value.replace(/\D/g,""), m=$("vmsg");
+/* ---- datos reales ---- */
+function applyStatus(j, withPrefs){
+  S.status = j.status; S.tier = j.tier || "free";
+  if(withPrefs && j.prefs && Object.keys(j.prefs).length) S.p = Object.assign(defPrefs(), j.prefs);
+  save(); go();
+  if(S.status==="approved") loadSignals(false);
+}
+async function refreshStatus(){
+  var r = await api("GET","status",{q:{token:S.user.token}});
+  if(r.status===401){ logout(); return; }
+  if(r.status===200){ var was = S.status; applyStatus(r.json, false); if(was!=="approved" && S.status==="approved") toast("Tu cuenta fue aprobada. Ya tienes acceso a las señales."); }
+}
+async function loadSignals(notify){
+  if(!S.user) return;
+  var r = await api("GET","signals",{q:{token:S.user.token, limit:40}});
+  if(r.status===401){ logout(); return; }
+  if(r.status===403){ S.status = (r.json && r.json.status) || "revoked"; save(); go(); return; }
+  if(r.status!==200 || !r.json || !r.json.items){ if(notify && curView()==="signals") toast("No se pudo actualizar. Revisa tu conexión."); return; }
+  var fresh = r.json.items.filter(function(i){ return !S.seen[i.id]; });
+  r.json.items.forEach(function(i){ S.seen[i.id]=1; });
+  S.sigs = r.json.items; save();
+  if(notify && S.base) fresh.slice().reverse().forEach(notifyOne);
+  S.base = true;
+  if(curView()==="signals") renderFeed();
+}
+function tick(){ if(!S.user || document.hidden) return; if(S.status==="approved") loadSignals(true); else refreshStatus(); }
+setInterval(tick, 15000);
+document.addEventListener("visibilitychange", tick);
+
+document.querySelectorAll("nav button").forEach(function(b){ b.onclick=function(){ show(b.getAttribute("data-v")); }; });
+$("sim").onclick = function(){ loadSignals(true); };
+$("pout").onclick = logout; $("out").onclick = logout;
+
+$("val").onclick = async function(){
+  var em=$("em").value.trim().toLowerCase(), ac=$("ac").value.replace(/\D/g,""), m=$("vmsg");
   if(!/^\S+@\S+\.\S+$/.test(em)){ m.innerHTML="<div class='msg warn'>Escribe un correo válido.</div>"; return; }
   if(ac.length<5){ m.innerHTML="<div class='msg warn'>Escribe tu número de cuenta (5 cifras o más).</div>"; return; }
-  m.innerHTML="<div class='msg'>Validando tu cuenta...</div>"; $("val").disabled=true;
-  setTimeout(function(){ $("val").disabled=false;
-    if(/^0+$/.test(ac)){ m.innerHTML="<div class='msg warn'><b>Tu cuenta aún no está vinculada a nuestro perfil.</b><br>Te enviaremos las indicaciones y el documento para trasladarla. Cuando lo hagas, vuelve a validar.</div>"; return; }
-    S.user={em:em,ac:ac}; if(!S.sigs.length) seed(); save();
-    m.innerHTML="<div class='msg ok'><b>Cuenta validada.</b> Ya tienes acceso GRATIS a las señales.</div>"; setTimeout(function(){ show("signals"); }, 900);
-  }, 1300);
+  m.innerHTML="<div class='msg'>Enviando tu cuenta...</div>"; $("val").disabled=true;
+  var src = ""; try{ src = new URLSearchParams(location.search).get("s") || ""; }catch(e){}
+  var r = await api("POST","register",{body:{email:em, account:ac, source:src || "app"}});
+  $("val").disabled=false;
+  if(r.status===200 && r.json && r.json.token){
+    S.user = {em:em, ac:ac, token:r.json.token}; S.seen={}; S.base=false; m.innerHTML=""; applyStatus(r.json, true);
+  } else if(r.status===409){ m.innerHTML="<div class='msg warn'>Esa cuenta ya está registrada con otro correo. Usa el correo con el que la registraste.</div>";
+  } else if(r.status===0){ m.innerHTML="<div class='msg warn'>No se pudo conectar. Revisa tu internet e inténtalo de nuevo.</div>";
+  } else { m.innerHTML="<div class='msg warn'>Ocurrió un error. Inténtalo de nuevo en unos minutos.</div>"; }
 };
-$("sim").onclick = incoming;
 $("push").onclick = function(){
-  if(S.p.push){ S.p.push=false; save(); renderPrefs(); return; }
+  if(S.p.push){ S.p.push=false; savePrefs(); renderPrefs(); return; }
   if(!window.Notification){ toast("Este navegador no admite notificaciones."); return; }
-  Notification.requestPermission().then(function(r){ S.p.push = (r==="granted"); if(r!=="granted") toast("Permiso de notificaciones no concedido."); save(); renderPrefs(); });
+  Notification.requestPermission().then(function(r){ S.p.push = (r==="granted"); if(r!=="granted") toast("Permiso de notificaciones no concedido."); savePrefs(); renderPrefs(); });
 };
-$("snd").onclick = function(){ S.p.snd=!S.p.snd; save(); renderPrefs(); };
-$("dnd").onclick = function(){ S.p.dnd=!S.p.dnd; save(); renderPrefs(); };
-$("d1").onchange = function(){ S.p.d1=this.value; save(); }; $("d2").onchange = function(){ S.p.d2=this.value; save(); };
-$("out").onclick = function(){ S.user=null; save(); show("login"); };
+$("snd").onclick = function(){ S.p.snd=!S.p.snd; savePrefs(); renderPrefs(); };
+$("dnd").onclick = function(){ S.p.dnd=!S.p.dnd; savePrefs(); renderPrefs(); };
+$("d1").onchange = function(){ S.p.d1=this.value; savePrefs(); }; $("d2").onchange = function(){ S.p.d2=this.value; savePrefs(); };
 
-load(); show(S.user ? "signals" : "login");
+async function boot(){
+  load(); go();
+  if(!S.user) return;
+  var r = await api("GET","status",{q:{token:S.user.token}});
+  if(r.status===401) logout(); else if(r.status===200) applyStatus(r.json, true); else toast("Sin conexión: mostrando los últimos datos guardados.");
+}
+boot();
 </script>
 </body>
 </html>

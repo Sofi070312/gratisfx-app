@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Probador de la API</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#05090b;color:#eef3f2;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px;max-width:760px;margin:0 auto}
+h1{font:700 1.4rem Georgia,serif;margin:6px 0}
+h2{font:700 1.05rem Georgia,serif;margin:0 0 8px}
+.card{background:#0c1719;border:1px solid #1d3a38;border-radius:12px;padding:14px;margin-top:14px}
+label{display:block;font-size:.82rem;color:#9db5b1;margin:8px 0 3px}
+input,select{width:100%;background:#05090b;border:1px solid #1d3a38;border-radius:8px;color:#eef3f2;padding:10px;font:inherit}
+button{background:#3be27a;color:#03140a;border:0;border-radius:8px;padding:10px 14px;font:700 .9rem system-ui;cursor:pointer;margin:8px 8px 0 0}
+button.g{background:none;border:1px solid #3be27a;color:#8dffb4}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+#out{background:#000;border:1px solid #1d3a38;border-radius:10px;padding:12px;margin-top:14px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;min-height:120px}
+.ok{color:#3be27a}.bad{color:#ff7a6b}.dim{color:#9db5b1}
+small{color:#9db5b1}
+</style>
+</head>
+<body>
+<h1>Probador de la API</h1>
+<small>Solo para pruebas. No guarda tus claves. Bórralo del repositorio cuando termines.</small>
+
+<div class="card">
+  <h2>Conexión</h2>
+  <label for="base">Dirección base de la API</label>
+  <input id="base" placeholder="https://www.moneymentors.pro/_functions/gfx">
+  <div class="row">
+    <div><label for="ak">ADMIN_KEY</label><input id="ak" type="password" autocomplete="off"></div>
+    <div><label for="sk">SIGNAL_KEY</label><input id="sk" type="password" autocomplete="off"></div>
+  </div>
+  <button id="ping" class="g">Solo probar conexión (ping)</button>
+  <button id="all">Prueba completa automática</button>
+</div>
+
+<div class="card">
+  <h2>Pruebas manuales</h2>
+  <div class="row">
+    <div><label for="em">Correo de prueba</label><input id="em" value="prueba@example.com"></div>
+    <div><label for="ac">Cuenta de prueba</label><input id="ac" value="1234567"></div>
+  </div>
+  <button id="reg">Registrar</button>
+  <button id="st" class="g">Ver estado</button>
+  <button id="sg" class="g">Leer señales</button>
+  <button id="pd" class="g">Ver pendientes (admin)</button>
+  <div class="row">
+    <div><label for="id">ID de cuenta</label><input id="id" placeholder="se rellena con 'Ver pendientes'"></div>
+    <div><label for="ax">Acción</label><select id="ax"><option value="approve">Aprobar</option><option value="reject">Rechazar</option><option value="revoke">Revocar</option></select></div>
+  </div>
+  <button id="dc">Aplicar acción (admin)</button>
+  <button id="sn" class="g">Enviar señal de prueba</button>
+</div>
+
+<div id="out" aria-live="polite"><span class="dim">Aquí verás los resultados.</span></div>
+
+<script>
+var $ = function(i){ return document.getElementById(i); }, token = "", out = $("out");
+try { $("base").value = localStorage.getItem("gfx_probe_base") || ""; } catch(e) {}
+function base(){ var b = $("base").value.trim().replace(/\/+$/, ""); try { localStorage.setItem("gfx_probe_base", b); } catch(e) {} return b; }
+function say(t, c){ var s = document.createElement("div"); s.className = c || ""; s.textContent = t; out.appendChild(s); }
+function clear(){ out.innerHTML = ""; }
+
+async function call(method, route, o){
+  o = o || {};
+  var url = base() + "/" + route + (o.query ? "?" + new URLSearchParams(o.query) : "");
+  var h = {}; if (o.admin) h["X-Admin-Key"] = $("ak").value;
+  if (o.body) h["Content-Type"] = "application/json";
+  try {
+    var r = await fetch(url, { method: method, headers: h, body: o.body ? JSON.stringify(o.body) : undefined });
+    var t = await r.text(), j = null; try { j = JSON.parse(t); } catch(e) {}
+    return { status: r.status, json: j, text: t };
+  } catch(e) { return { status: 0, error: String(e) }; }
+}
+function show(title, r){
+  var good = r.status >= 200 && r.status < 300;
+  say((good ? "OK  " : "ERROR  ") + title + "  [" + r.status + "]", good ? "ok" : "bad");
+  say(r.error ? r.error : (r.json ? JSON.stringify(r.json, null, 1) : r.text.slice(0, 300)), "dim");
+  if (r.status === 0) say("Sin respuesta: revisa la dirección, que el sitio de Wix esté publicado y que el CORS permita este dominio.", "bad");
+  return good;
+}
+function need(){ if (!base()) { clear(); say("Escribe primero la dirección base de la API.", "bad"); return false; } return true; }
+
+$("ping").onclick = async function(){ if(!need()) return; clear(); show("ping", await call("GET", "ping")); };
+$("reg").onclick = async function(){ if(!need()) return; clear(); var r = await call("POST", "register", { body: { email: $("em").value, account: $("ac").value, source: "probador" } }); if (r.json && r.json.token) token = r.json.token; show("register", r); };
+$("st").onclick = async function(){ if(!need()) return; clear(); show("status", await call("GET", "status", { query: { token: token } })); };
+$("sg").onclick = async function(){ if(!need()) return; clear(); show("signals", await call("GET", "signals", { query: { token: token } })); };
+$("pd").onclick = async function(){ if(!need()) return; clear(); var r = await call("GET", "admin_pending", { admin: true }); show("admin_pending", r); if (r.json && r.json.items && r.json.items[0]) $("id").value = r.json.items[0].id; };
+$("dc").onclick = async function(){ if(!need()) return; clear(); show("admin_decide", await call("POST", "admin_decide", { admin: true, body: { id: $("id").value, action: $("ax").value } })); };
+$("sn").onclick = async function(){ if(!need()) return; clear(); show("signal", await call("POST", "signal", { query: { key: $("sk").value }, body: { asset: "EURUSD", side: "buy", entry: "1.0850", sl: "1.0820", tp1: "1.0895", tp2: "1.0925", source: "probador" } })); };
+
+$("all").onclick = async function(){
+  if(!need()) return; clear();
+  var n = 0, f = 0;
+  function chk(name, cond, extra){ if (cond) { n++; say("OK  " + name, "ok"); } else { f++; say("FALLA  " + name + (extra ? "  (" + extra + ")" : ""), "bad"); } return cond; }
+  var r = await call("GET", "ping"); if (!chk("1. ping responde", r.status === 200 && r.json && r.json.ok, "estado " + r.status)) { say("Sin ping no se puede seguir. Revisa dirección y publicación del sitio.", "bad"); return; }
+  var em = "prueba" + Date.now() + "@example.com", ac = String(Math.floor(1e6 + Math.random() * 9e6));
+  r = await call("POST", "register", { body: { email: em, account: ac, source: "probador" } });
+  if (!chk("2. registro crea la cuenta y devuelve sesión", r.status === 200 && r.json && r.json.token, "estado " + r.status + " " + (r.json && r.json.error || ""))) { say("Si da 500, revisa que existan las colecciones con los nombres exactos y los permisos.", "bad"); return; }
+  token = r.json.token;
+  r = await call("GET", "status", { query: { token: token } }); chk("3. estado de la cuenta es 'pending'", r.json && r.json.status === "pending");
+  r = await call("GET", "signals", { query: { token: token } }); chk("4. sin aprobar, las señales están bloqueadas (403)", r.status === 403);
+  r = await call("GET", "admin_pending", { admin: true });
+  var mine = r.json && r.json.items && r.json.items.filter(function(x){ return x.email === em; })[0];
+  if (!chk("5. el panel ve la cuenta pendiente (ADMIN_KEY correcta)", !!mine, "estado " + r.status)) { say("Revisa el secreto ADMIN_KEY y que lo hayas escrito igual arriba.", "bad"); return; }
+  r = await call("POST", "admin_decide", { admin: true, body: { id: mine.id, action: "approve" } }); chk("6. aprobar la cuenta", r.status === 200 && r.json && r.json.status === "approved");
+  r = await call("POST", "signal", { query: { key: $("sk").value }, body: { asset: "EURUSD", side: "buy", entry: "1.0850", sl: "1.0820", tp1: "1.0895", tp2: "1.0925", source: "probador" } });
+  chk("7. entra una señal con SIGNAL_KEY", r.status === 200 && r.json && r.json.id, "estado " + r.status);
+  r = await call("GET", "signals", { query: { token: token } }); chk("8. la cuenta aprobada ya lee señales", r.status === 200 && r.json && r.json.items && r.json.items.length >= 1);
+  r = await call("POST", "prefs", { body: { token: token, prefs: { off: { EURUSD: 1 }, side: "buy", push: true } } }); chk("9. guarda preferencias", r.status === 200);
+  r = await call("POST", "admin_decide", { admin: true, body: { id: mine.id, action: "revoke" } }); chk("10. revocar la cuenta", r.status === 200);
+  r = await call("GET", "status", { query: { token: token } }); chk("11. tras revocar, la sesión deja de valer (401)", r.status === 401);
+  say("", ""); say(f === 0 ? "TODO FUNCIONA (" + n + " de " + n + ")." : "Pasaron " + n + ", fallaron " + f + ".", f === 0 ? "ok" : "bad");
+  say("Se crearon datos de prueba en tus colecciones: puedes borrar la cuenta 'prueba...@example.com' y la señal EURUSD de la prueba.", "dim");
+};
+</script>
+</body>
+</html>

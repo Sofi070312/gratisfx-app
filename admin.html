@@ -2,319 +2,348 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GratisFX App</title>
+<meta name="theme-color" content="#05090b">
 <meta name="robots" content="noindex, nofollow">
-<title>GratisFX Admin</title>
 <style>
-:root{--ink:#05090b;--ink2:#0c1719;--line:#1d3a38;--g:#3be27a;--g2:#8dffb4;--t:#27d3c3;--paper:#eef3f2;--mute:#9db5b1;--bad:#ff7a6b;--warn:#f3c85b;color-scheme:dark}
+:root{--ink:#05090b;--ink2:#0c1719;--line:#1d3a38;--g:#3be27a;--g2:#8dffb4;--t:#27d3c3;--paper:#eef3f2;--mute:#9db5b1;--buy:#3be27a;--sell:#ff7a6b;
+--serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
-body{background:var(--ink);color:var(--paper);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:40px}
-.wrap{max-width:820px;margin:0 auto;padding:0 14px}
-h1,h2{font-family:Georgia,"Times New Roman",serif;line-height:1.15}
-header{padding:14px 0;border-bottom:1px solid var(--line)}
-header .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px}
+html{-webkit-text-size-adjust:100%}
+body{background:radial-gradient(800px 380px at 85% -8%,rgba(59,226,122,.2),transparent 60%),var(--ink);color:var(--paper);font:15px/1.5 var(--sans);min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:var(--serif);line-height:1.15}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{padding:14px 0 6px}
+header .wrap{display:flex;justify-content:space-between;align-items:center}
+.brand{font:700 1.25rem var(--serif)}
 .g{background:linear-gradient(90deg,var(--g),var(--t));-webkit-background-clip:text;background-clip:text;color:transparent}
+.demo{font-size:.72rem;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.view{padding:12px 0 20px}.view[hidden]{display:none}
+h2{font-size:1.5rem;margin-bottom:6px}
+.sub{color:var(--mute)}
 .card{background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
-label{display:block;font-size:.8rem;color:var(--mute);margin:8px 0 3px}
-input,select{width:100%;background:var(--ink);border:1px solid var(--line);border-radius:8px;color:var(--paper);padding:10px;font:inherit}
-input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
-button{border:0;border-radius:8px;padding:9px 14px;font:700 .88rem system-ui;cursor:pointer;background:linear-gradient(135deg,var(--g),var(--t));color:#03140a}
-button.no{background:none;border:1px solid var(--bad);color:var(--bad)}
-button.gh{background:none;border:1px solid var(--line);color:var(--mute)}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.pill{font:700 .72rem system-ui;padding:3px 10px;border-radius:999px;border:1px solid var(--line)}
-.pill.pending{color:var(--warn);border-color:var(--warn)}.pill.approved{color:var(--g)}.pill.rejected,.pill.revoked{color:var(--bad)}
-.sub{color:var(--mute);font-size:.85rem}
-nav{position:sticky;top:0;z-index:5;background:rgba(5,9,11,.96);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px 14px;scrollbar-width:none}
-nav button{flex:none;background:none;color:var(--mute);padding:8px 14px;border-radius:999px}
-nav button[aria-selected=true]{background:var(--g);color:#03140a}
-.cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--warn);color:#241a00;font-size:.72rem;margin-left:6px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
-.stats div{background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:12px}
-.stats b{display:block;font:700 1.6rem Georgia,serif}
-table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
-td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
-.msg{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:.9rem;border:1px solid var(--line)}
-.msg.bad{border-color:var(--bad);color:var(--bad)}.msg.ok{border-color:var(--g);color:var(--g2)}
-#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,90px);background:var(--ink2);border:1px solid var(--g);padding:10px 16px;border-radius:12px;transition:transform .3s;z-index:20}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:.9rem}
+input[type=text],input[type=email],input[type=time],input[type=password]{width:100%;background:var(--ink);border:1px solid var(--line);border-radius:8px;color:var(--paper);padding:12px;font:inherit}
+input:focus-visible,button:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
+.btn{display:block;width:100%;margin-top:16px;padding:13px 18px;border-radius:8px;border:2px solid var(--g);background:linear-gradient(135deg,var(--g),var(--t));color:#03140a;font:700 1rem var(--sans);cursor:pointer;text-align:center;text-decoration:none}
+.btn.ghost{background:none;color:var(--g2)}
+.btn.sm{display:inline-block;width:auto;margin-top:0;padding:8px 14px;font-size:.85rem}
+.msg{margin-top:14px;border-radius:10px;padding:12px;font-size:.9rem}
+.msg.ok{background:rgba(59,226,122,.12);border:1px solid var(--g)}
+.msg.warn{background:rgba(255,122,107,.1);border:1px solid var(--sell)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--ink2);color:var(--mute);border-radius:999px;padding:6px 14px;font:600 .85rem var(--sans);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--g);color:#03140a;border-color:var(--g)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sig .top{display:flex;justify-content:space-between;align-items:center}
+.sig b.s{font:700 1.15rem var(--serif)}
+.tag{font-size:.7rem;color:var(--mute);margin-left:8px}
+.pill{font:700 .78rem var(--sans);padding:3px 10px;border-radius:999px}
+.pill.buy{background:rgba(59,226,122,.15);color:var(--buy)}.pill.sell{background:rgba(255,122,107,.15);color:var(--sell)}
+.lv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;font-size:.78rem;color:var(--mute)}
+.lv b{display:block;color:var(--paper);font-size:.95rem}
+.when{font-size:.75rem;color:var(--mute);margin-top:8px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tg:last-child{border:0}
+.sw{flex:none;width:46px;height:26px;border-radius:999px;background:#22393a;border:0;position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-pressed=true]{background:var(--g)}.sw[aria-pressed=true]::after{left:23px}
+.assets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:6px}
+.seg button{flex:1;background:none;border:0;color:var(--mute);padding:10px 4px;font:600 .85rem var(--sans);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--g);color:#03140a}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(5,9,11,.96);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav .in{max-width:640px;margin:0 auto;display:flex}
+nav button{flex:1;background:none;border:0;color:var(--mute);font:600 .75rem var(--sans);padding:6px 0;cursor:pointer}
+nav button[aria-selected=true]{color:var(--g2)}
+nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
+#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);background:var(--ink2);border:1px solid var(--g);border-radius:12px;padding:10px 16px;z-index:20;transition:transform .3s;max-width:92vw;font-size:.9rem}
 #toast.on{transform:translate(-50%,0)}
-.view[hidden]{display:none}
+.av{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
+.vl{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.pinbig{font:700 2.4rem Georgia,serif;letter-spacing:.3em;text-align:center;padding:14px 14px 14px 26px;border:1px dashed var(--g);border-radius:12px;margin:14px 0}
+.sig.pre{border-style:dashed;border-color:#f3c85b}
+.small{font-size:.76rem;color:var(--mute);margin-top:18px}
+@media (prefers-reduced-motion:reduce){#toast,.sw::after{transition:none}}
 </style>
 </head>
 <body>
-<div id="toast" role="status"></div>
-<header><div class="wrap"><h1 style="font-size:1.25rem"><span class="g">GratisFX</span> Admin</h1><button class="gh" id="out" hidden>Salir</button></div></header>
-
+<div id="toast" role="status" aria-live="polite"></div>
+<header><div class="wrap"><span class="brand"><span class="g">GratisFX</span></span><span class="demo">Piloto</span></div></header>
 <main class="wrap">
-<section id="login" class="card" style="margin-top:20px">
-  <h2 style="font-size:1.2rem">Entrar al panel</h2>
-  <label for="key">ADMIN_KEY</label><input id="key" type="password" autocomplete="off">
-  <div class="acts"><button id="go">Entrar</button></div>
-  <div id="lmsg"></div>
+
+<section class="view" id="v-login">
+  <div class="vl"><img class="av" data-av alt=""><span class="sub">Valentina, asistente virtual de GratisFX</span></div>
+  <h2>Entra a tu zona de señales GRATIS</h2>
+  <p class="sub">Valentina verifica tu cuenta del broker y te da acceso a las señales que tú elijas.</p>
+  <div class="card">
+    <label for="em">Correo</label><input type="email" id="em" placeholder="tucorreo@email.com" autocomplete="email">
+    <label for="ac">Número de cuenta del broker</label><input type="text" id="ac" inputmode="numeric" placeholder="Ej. 1234567">
+    <div id="pinbox" hidden><label for="pin">PIN de acceso</label><input type="password" id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 dígitos"></div>
+    <button class="btn" id="val">Validar mi cuenta</button>
+    <p class="small" style="text-align:center;margin-top:12px"><a href="#" id="forgot" style="color:var(--g2)">¿Olvidaste tu PIN?</a></p>
+    <div id="vmsg" aria-live="polite"></div>
+  </div>
+  <p class="small">Valentina revisa tu cuenta en segundos. Si todavía no aparece en nuestro listado, esta pantalla se actualiza sola cuando se verifique.</p>
+</section>
+
+<section class="view" id="v-pin" hidden>
+  <div class="vl"><img class="av" data-av alt=""><span class="sub">Valentina, asistente virtual de GratisFX</span></div>
+  <h2>Tu cuenta fue verificada</h2>
+  <p class="sub">Crea tu PIN de acceso: 6 números que recuerdes. Te lo pediremos, junto con tu correo y tu número de cuenta, cada vez que entres desde otro dispositivo. No lo compartas y evita secuencias como 123456.</p>
+  <div class="card">
+    <label for="pin1">Tu PIN</label><input type="password" id="pin1" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="6 dígitos">
+    <label for="pin2">Repite tu PIN</label><input type="password" id="pin2" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="6 dígitos">
+    <button class="btn" id="pinok">Guardar mi PIN</button>
+    <div id="pinmsg" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="view" id="v-pending" hidden>
+  <div class="vl"><img class="av" data-av alt=""><span class="sub">Valentina, asistente virtual de GratisFX</span></div>
+  <h2 id="pt"></h2>
+  <p class="sub" id="pp"></p>
+  <div class="card"><div class="row"><span class="sub">Cuenta del broker</span><b id="pac"></b></div></div>
+  <button class="btn ghost" id="pout">Salir</button>
+</section>
+
+<section class="view" id="v-signals" hidden>
+  <div class="row"><h2>Señales</h2><button class="btn ghost sm" id="sim">Actualizar</button></div>
+  <p class="sub" id="mine"></p>
+  <div class="chips" id="chips" role="group" aria-label="Filtrar por mercado"></div>
+  <div id="feed"></div>
+</section>
+
+<section class="view" id="v-prefs" hidden>
+  <h2>Tus señales</h2>
+  <p class="sub">Elige qué mercados y activos quieres recibir. Se guarda solo.</p>
+  <div id="mk"></div>
+  <div class="card"><b>Tipo de operación</b>
+    <div class="seg" id="side" role="group" aria-label="Tipo de operación"></div></div>
+  <div class="card"><b>Notificaciones</b>
+    <div class="tg"><span>Avisarme en este dispositivo</span><button class="sw" id="push" aria-pressed="false" aria-label="Notificaciones"></button></div>
+    <div class="tg"><span>Sonido</span><button class="sw" id="snd" aria-pressed="true" aria-label="Sonido"></button></div>
+    <div class="tg"><span>No molestar</span><button class="sw" id="dnd" aria-pressed="false" aria-label="No molestar"></button></div>
+    <div class="row" id="dndt" style="gap:10px;margin-top:6px" hidden><input type="time" id="d1" value="22:00" aria-label="Desde"><input type="time" id="d2" value="07:00" aria-label="Hasta"></div>
+  </div>
+</section>
+
+<section class="view" id="v-acct" hidden>
+  <h2>Mi cuenta</h2>
+  <div class="card"><div class="row"><span id="aem" class="sub"></span><span class="pill buy">Validada</span></div>
+    <p class="sub" style="margin-top:6px">Cuenta del broker: <b id="aac" style="color:var(--paper)"></b></p>
+    <p class="sub">Plan: <b id="plan" style="color:var(--paper)">Señales GRATIS</b></p></div>
+  <div class="card"><b>También en Telegram</b><p class="sub">Recibe las mismas señales con Valentina.</p><a class="btn ghost sm" style="margin-top:10px" href="#">Conectar Telegram</a></div>
+  <div class="card"><b>Más herramientas</b><p class="sub">Scanners y GoldMoney, según el saldo de tu cuenta.</p><a class="btn ghost sm" style="margin-top:10px" href="#">Quiero saber más</a></div>
+  <button class="btn ghost" id="out">Cerrar sesión</button>
+  <p class="small">Operar con CFDs, forex, oro y crypto conlleva un alto riesgo y puedes perder parte o todo tu capital. Las señales son informativas, no son asesoría financiera ni garantizan resultados.</p>
 </section>
 </main>
 
-<div id="app" hidden>
-<nav><div class="wrap" role="tablist">
-  <button data-v="pending" aria-selected="true">Pendientes<span class="cnt" id="cp" hidden>0</span></button>
-  <button data-v="accounts" aria-selected="false">Cuentas</button>
-  <button data-v="signals" aria-selected="false">Señales</button>
-  <button data-v="verify" aria-selected="false">Verificación</button>
-  <button data-v="inbox" aria-selected="false">Entrantes<span class="cnt" id="cin" hidden>0</span></button>
-  <button data-v="stats" aria-selected="false">Resumen</button>
+<nav id="nav" hidden><div class="in">
+  <button data-v="signals" aria-selected="true"><i>&#9889;</i>Señales</button>
+  <button data-v="prefs" aria-selected="false"><i>&#9881;</i>Preferencias</button>
+  <button data-v="acct" aria-selected="false"><i>&#9786;</i>Cuenta</button>
 </div></nav>
-<div class="wrap">
-  <section class="view" id="v-pending"><div id="lp"></div></section>
-  <section class="view" id="v-accounts" hidden>
-    <div class="card"><div class="row" style="gap:8px"><div style="flex:2 1 180px"><label for="q">Buscar correo o cuenta</label><input id="q"></div>
-      <div style="flex:1 1 140px"><label for="fs">Estado</label><select id="fs"><option value="">Todos</option><option value="pending">Pendientes</option><option value="approved">Aprobadas</option><option value="rejected">Rechazadas</option><option value="revoked">Revocadas</option></select></div></div></div>
-    <div id="la"></div>
-  </section>
-  <section class="view" id="v-signals" hidden>
-    <div class="card"><h2 style="font-size:1.1rem">Conectar scanners (TradingView y MT5)</h2>
-      <p class="sub">Envía cada alerta a esta dirección. Cambia TU_SIGNAL_KEY por tu clave y el nombre después de src= por el del scanner:</p>
-      <input id="whurl" readonly value="https://www.moneymentors.pro/_functions/gfx/signal?key=TU_SIGNAL_KEY&src=nombre-del-scanner">
-      <p class="sub" style="margin-top:8px">Las señales llegan primero a la pestaña Entrantes para revisarlas.</p></div>
-    <div class="card"><h2 style="font-size:1.1rem">Enviar señal manual</h2>
-      <div class="row" style="gap:8px"><div style="flex:1 1 130px"><label for="sa">Activo</label><input id="sa" list="al" placeholder="EURUSD"><datalist id="al"><option>XAUUSD<option>EURUSD<option>GBPUSD<option>USDJPY<option>AUDUSD<option>NAS100<option>US30<option>BTCUSD<option>ETHUSD</datalist></div>
-        <div style="flex:1 1 130px"><label for="sd">Operación</label><select id="sd"><option value="buy">Compra</option><option value="sell">Venta</option></select></div></div>
-      <div class="row" style="gap:8px"><div style="flex:1 1 90px"><label for="se">Entrada</label><input id="se"></div><div style="flex:1 1 90px"><label for="ss">Stop loss</label><input id="ss"></div>
-        <div style="flex:1 1 90px"><label for="s1">TP 1</label><input id="s1"></div><div style="flex:1 1 90px"><label for="s2">TP 2</label><input id="s2"></div></div>
-      <div class="acts"><button id="sendsig">Enviar a los usuarios con acceso</button></div></div>
-    <div id="ls"></div>
-  </section>
-  <section class="view" id="v-stats" hidden><div id="lst"></div></section>
-  <section class="view" id="v-verify" hidden>
-    <div class="card"><h2 style="font-size:1.1rem">1. Planes según el capital</h2>
-      <p class="sub">Capital mínimo para cada plan, en la misma moneda del CSV. Déjalo en 0 para no usarlo.</p>
-      <div class="row" style="gap:8px"><div style="flex:1 1 130px"><label for="t1">Scanners desde</label><input id="t1" type="number" min="0"></div><div style="flex:1 1 130px"><label for="t2">GoldMoney desde</label><input id="t2" type="number" min="0"></div></div>
-      <div class="acts"><button id="savecfg">Guardar</button></div><div class="sub" id="cfginfo" style="margin-top:8px"></div></div>
-    <div class="card"><h2 style="font-size:1.1rem">2. Subir el CSV del broker</h2>
-      <p class="sub">Las cuentas pendientes que aparezcan en el archivo se aprueban solas, con el plan que corresponda a su capital. Sube el archivo completo cada vez que lo descargues.</p>
-      <input type="file" id="csv" accept=".csv,text/csv,.txt">
-      <div id="map" hidden>
-        <div class="row" style="gap:8px"><div style="flex:1 1 150px"><label for="mc">Columna de la cuenta</label><select id="mc"></select></div><div style="flex:1 1 150px"><label for="me">Columna del correo</label><select id="me"></select></div><div style="flex:1 1 150px"><label for="mk">Columna del capital</label><select id="mk"></select></div></div>
-        <div class="sub" id="prev" style="margin-top:8px"></div>
-        <div class="acts"><button id="imp">Importar y verificar</button></div></div>
-      <div id="impmsg"></div></div>
-  </section>
-  <section class="view" id="v-inbox" hidden>
-    <div class="card"><h2 style="font-size:1.1rem">Fuentes de señales</h2>
-      <p class="sub">Cada scanner tiene un nombre: el valor de <b>src=</b> en su dirección. Mientras no actives la publicación automática, sus señales esperan tu revisión.</p><div id="srcs"></div></div>
-    <div id="li"></div>
-  </section>
-</div>
-</div>
 
 <script>
-var API = "https://www.moneymentors.pro/_functions/gfx";
+var API = "https://www.moneymentors.pro/_functions/gfx";   /* dirección base de la API (paso 2) */
+var MK = {gold:"Oro", fx:"Divisas", idx:"Bolsa", crypto:"Crypto"};
+var AS = [{s:"XAUUSD",m:"gold"},{s:"EURUSD",m:"fx"},{s:"GBPUSD",m:"fx"},{s:"USDJPY",m:"fx"},{s:"AUDUSD",m:"fx"},{s:"NAS100",m:"idx"},{s:"US30",m:"idx"},{s:"BTCUSD",m:"crypto"},{s:"ETHUSD",m:"crypto"}];
+var TIER = {free:"Señales GRATIS", scanners:"Scanners", goldmoney:"GoldMoney"};
+var VIEWS = ["login","pin","pending","signals","prefs","acct"];
 var $ = function(i){ return document.getElementById(i); };
-var KEY = ""; try{ KEY = sessionStorage.getItem("gfx_admin") || ""; }catch(e){}
-var view = "pending", lastPending = -1;
+function defPrefs(){ return {off:{}, side:"both", push:false, snd:true, dnd:false, d1:"22:00", d2:"07:00"}; }
+var S = { user:null, status:"", tier:"free", sigs:[], seen:{}, base:false, p:defPrefs() };
+var filt = "all";
+
+function save(){ try{ localStorage.setItem("gfx_app2", JSON.stringify({user:S.user,status:S.status,tier:S.tier,p:S.p,sigs:S.sigs})); }catch(e){} }
+function load(){ try{ var x = JSON.parse(localStorage.getItem("gfx_app2")||"null"); if(x){ S.user=x.user; S.status=x.status||""; S.tier=x.tier||"free"; S.p=x.p||defPrefs(); S.sigs=x.sigs||[]; } }catch(e){} }
+function savePrefs(){ save(); clearTimeout(savePrefs.h); savePrefs.h = setTimeout(function(){ if(S.user) api("POST","prefs",{body:{token:S.user.token, prefs:S.p}}); }, 600); }
 
 async function api(method, route, o){
   o = o || {};
-  var h = {"X-Admin-Key": KEY}; if(o.body) h["Content-Type"] = "application/json";
   var url = API + "/" + route + (o.q ? "?" + new URLSearchParams(o.q) : "");
   try{
-    var r = await fetch(url, {method:method, headers:h, body:o.body ? JSON.stringify(o.body) : undefined});
+    var r = await fetch(url, { method:method, headers:o.body ? {"Content-Type":"application/json"} : {}, body:o.body ? JSON.stringify(o.body) : undefined });
     var j = null; try{ j = await r.json(); }catch(e){}
-    return {status:r.status, json:j};
-  }catch(e){ return {status:0, json:null}; }
+    return { status:r.status, json:j };
+  }catch(e){ return { status:0, json:null }; }
 }
-function toast(t){ var e=$("toast"); e.textContent=t; e.className="on"; clearTimeout(toast.h); toast.h=setTimeout(function(){ e.className=""; }, 3000); }
-function esc(t){ var d=document.createElement("div"); d.textContent = t == null ? "" : t; return d.innerHTML; }
-function ago(ts){ if(!ts) return ""; var m = Math.round((Date.now()-new Date(ts).getTime())/6e4); return m<1?"ahora":m<60?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":"hace "+Math.round(m/1440)+" d"; }
-function errTxt(r){ return "error " + r.status + ((r.json && r.json.detail) ? ": " + r.json.detail : ""); }
-var ST = {pending:"Pendiente", approved:"Aprobada", rejected:"Rechazada", revoked:"Revocada"};
 
-function accountCard(a){
-  var d = document.createElement("div"); d.className = "card";
-  var acts = "";
-  if(a.status !== "approved") acts += "<button data-a='approve'>Aprobar</button>";
-  if(a.status === "pending") acts += "<button class='no' data-a='reject'>Rechazar</button>";
-  if(a.status === "approved") acts += "<button class='no' data-a='revoke'>Revocar</button><button class='gh' data-a='pin'>Restablecer PIN</button>";
-  acts += "<button class='gh' data-a='remove'>Eliminar</button>";
-  d.innerHTML = "<div class='row'><b>"+esc(a.email)+"</b><span class='pill "+a.status+"'>"+ST[a.status]+"</span></div>"+
-    "<div class='sub'>Cuenta <b style='color:var(--paper)'>"+esc(a.account)+"</b> &middot; origen: "+esc(a.source||"app")+" &middot; "+ago(a.createdAt)+(a.note?" &middot; nota: "+esc(a.note):"")+(a.pinReq?" &middot; <b style='color:var(--warn)'>pidió restablecer su PIN</b>":"")+"</div>"+
-    "<div class='row' style='gap:8px'><div style='flex:1 1 140px'><label>Plan</label><select class='tier'><option value='free'>Señales GRATIS</option><option value='scanners'>Scanners</option><option value='goldmoney'>GoldMoney</option></select></div>"+
-    "<div style='flex:2 1 180px'><label>Nota (opcional)</label><input class='note' maxlength='200'></div></div><div class='acts'>"+acts+"</div>";
-  d.querySelector(".tier").value = a.tier || "free";
-  d.querySelectorAll("[data-a]").forEach(function(b){ b.onclick = function(){ act(a, b.getAttribute("data-a"), d); }; });
-  return d;
-}
-async function act(a, action, d){
-  if(action === "pin"){ if(!confirm("Se borrará el PIN de "+a.email+" y se cerrará su sesión. Hazlo solo después de confirmar que es él. Podrá crear uno nuevo al volver a entrar. ¿Continuar?")) return;
-    var rp = await api("POST","admin_pin_reset",{body:{id:a.id}});
-    toast(rp.status===200 ? "PIN restablecido: ya puede crear uno nuevo" : "No se pudo restablecer el PIN"); return reload(); }
-  if(action === "remove"){ if(!confirm("¿Eliminar definitivamente la cuenta de "+a.email+"?")) return;
-    var r0 = await api("POST","admin_remove",{body:{kind:"account", id:a.id}}); toast(r0.status===200 ? "Cuenta eliminada" : "No se pudo eliminar"); return reload(); }
-  if(action === "revoke" && !confirm("¿Revocar el acceso de "+a.email+"?")) return;
-  var r = await api("POST","admin_decide",{body:{id:a.id, action:action, tier:d.querySelector(".tier").value, note:d.querySelector(".note").value}});
-  toast(r.status===200 ? ({approve:"Cuenta aprobada",reject:"Cuenta rechazada",revoke:"Acceso revocado"})[action] : "Error al aplicar la acción"); reload();
-}
-function fill(box, items, empty){ box.innerHTML = ""; if(!items.length){ box.innerHTML = "<div class='card sub'>"+empty+"</div>"; return; } items.forEach(function(a){ box.appendChild(accountCard(a)); }); }
+function off(sym){ return !!S.p.off[sym]; }
+function wants(g){ return !off(g.s) && (S.p.side==="both" || (S.p.side==="buy")===(g.side==="Compra")); }
+function ago(ts){ var m = Math.round((Date.now()-ts)/6e4); return m<1?"ahora":m<60?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":"hace "+Math.round(m/1440)+" d"; }
 
-async function loadPending(){
-  var r = await api("GET","admin_list",{q:{status:"pending"}});
-  if(r.status===403){ return logout("Clave incorrecta o sin permiso."); }
-  if(r.status!==200) return;
-  var r2 = await api("GET","admin_list",{q:{pinreq:"1"}});
-  var rq = (r2.status===200 && r2.json.items) || [], pend = r.json.items, n = pend.length + rq.length;
-  $("cp").hidden = !n; $("cp").textContent = n; document.title = (n ? "("+n+") " : "") + "GratisFX Admin";
-  if(lastPending >= 0 && n > lastPending) toast("Hay una solicitud nueva");
-  lastPending = n;
-  if(view !== "pending") return;
-  var box = $("lp"); box.innerHTML = "";
-  function head(t){ var h = document.createElement("h2"); h.style.cssText = "font-size:1.05rem;margin-top:16px"; h.textContent = t; box.appendChild(h); }
-  if(rq.length){ head("Solicitudes de PIN ("+rq.length+")"); rq.forEach(function(a){ box.appendChild(accountCard(a)); }); }
-  if(pend.length){ head("Cuentas pendientes ("+pend.length+")"); pend.forEach(function(a){ box.appendChild(accountCard(a)); }); }
-  if(!n) box.innerHTML = "<div class='card sub'>No hay cuentas pendientes ni solicitudes de PIN.</div>";
+function sigCard(g){
+  var head = "<div class='top'><span><b class='s'>"+g.s+"</b><span class='tag'>"+(MK[g.m]||"")+(g.tag?" &middot; Señal "+g.tag:"")+"</span></span><span class='pill "+(g.side==="Compra"?"buy":"sell")+"'>"+g.side+"</span></div>";
+  if(g.kind==="prealert") return "<div class='card sig pre'>"+head+"<div class='sub' style='margin-top:8px'>Pre-alerta: posible señal en formación. Espera la señal con sus niveles.</div><div class='when'>"+ago(g.ts)+"</div></div>";
+  var lv = [["Entrada",g.e],["Stop loss",g.sl],["TP 1",g.t1],["TP 2",g.t2]]; if(g.t3) lv.push(["TP 3",g.t3]);
+  return "<div class='card sig'>"+head+"<div class='lv' style='grid-template-columns:repeat("+lv.length+",1fr)'>"+lv.map(function(x){ return "<span>"+x[0]+"<b>"+x[1]+"</b></span>"; }).join("")+"</div><div class='when'>"+ago(g.ts)+"</div></div>";
 }
-async function loadAccounts(){
-  var r = await api("GET","admin_list",{q:{status:$("fs").value, q:$("q").value}});
-  if(r.status===200) fill($("la"), r.json.items, "No hay cuentas con ese filtro.");
+function renderFeed(){
+  var on = Object.keys(MK).filter(function(k){ return AS.some(function(a){return a.m===k && !off(a.s);}); });
+  $("mine").textContent = on.length ? "Recibes: " + on.map(function(k){return MK[k];}).join(", ") : "No tienes activos seleccionados. Ajusta tus preferencias.";
+  $("chips").innerHTML = "";
+  [["all","Todas"]].concat(Object.keys(MK).map(function(k){return [k,MK[k]];})).forEach(function(c){
+    var b = document.createElement("button"); b.className="chip"; b.textContent=c[1]; b.setAttribute("aria-pressed", filt===c[0]);
+    b.onclick = function(){ filt=c[0]; renderFeed(); }; $("chips").appendChild(b); });
+  var l = S.sigs.filter(function(g){ return wants(g) && (filt==="all"||g.m===filt); });
+  $("feed").innerHTML = l.length ? l.map(sigCard).join("")
+    : "<div class='card sub'>Aún no hay señales con tus filtros. Cuando llegue una, te avisamos.</div>";
 }
-async function loadSignals(){
-  var r = await api("GET","admin_signals"); if(r.status!==200) return;
-  var box = $("ls"); box.innerHTML = "";
-  if(!r.json.items.length){ box.innerHTML = "<div class='card sub'>Aún no hay señales.</div>"; return; }
-  r.json.items.forEach(function(s){
-    var d = document.createElement("div"); d.className = "card";
-    d.innerHTML = "<div class='row'><b>"+esc(s.asset)+" &middot; "+esc(s.side)+(s.tag?" &middot; Señal "+esc(s.tag):"")+(s.kind==="prealert"?" &middot; pre-alerta":"")+"</b><span class='sub'>"+ago(s.ts)+" &middot; "+esc(s.source)+"</span></div><div class='sub'>Entrada "+esc(s.entry)+" &middot; SL "+esc(s.sl)+" &middot; TP1 "+esc(s.tp1)+" &middot; TP2 "+esc(s.tp2)+(s.tp3?" &middot; TP3 "+esc(s.tp3):"")+"</div><div class='acts'><button class='gh'>Eliminar</button></div>";
-    d.querySelector("button").onclick = async function(){ if(!confirm("¿Eliminar esta señal?")) return; await api("POST","admin_remove",{body:{kind:"signal", id:s.id}}); toast("Señal eliminada"); loadSignals(); };
-    box.appendChild(d); });
+function sw(id, on){ $(id).setAttribute("aria-pressed", on); }
+function renderPrefs(){
+  $("mk").innerHTML = "";
+  Object.keys(MK).forEach(function(k){
+    var list = AS.filter(function(a){return a.m===k;}), allOn = list.every(function(a){return !off(a.s);});
+    var d = document.createElement("div"); d.className="card";
+    d.innerHTML = "<div class='row'><b>"+MK[k]+"</b><button class='sw' aria-pressed='"+allOn+"' aria-label='"+MK[k]+"'></button></div><div class='assets'></div>";
+    d.querySelector(".sw").onclick = function(){ list.forEach(function(a){ if(allOn) S.p.off[a.s]=1; else delete S.p.off[a.s]; }); savePrefs(); renderPrefs(); };
+    list.forEach(function(a){ var c=document.createElement("button"); c.className="chip"; c.textContent=a.s; c.setAttribute("aria-pressed", !off(a.s));
+      c.onclick=function(){ if(off(a.s)) delete S.p.off[a.s]; else S.p.off[a.s]=1; savePrefs(); renderPrefs(); }; d.querySelector(".assets").appendChild(c); });
+    $("mk").appendChild(d); });
+  $("side").innerHTML = "";
+  [["both","Compra y venta"],["buy","Solo compra"],["sell","Solo venta"]].forEach(function(o){ var b=document.createElement("button"); b.textContent=o[1]; b.setAttribute("aria-pressed", S.p.side===o[0]);
+    b.onclick=function(){ S.p.side=o[0]; savePrefs(); renderPrefs(); }; $("side").appendChild(b); });
+  sw("push", S.p.push && window.Notification && Notification.permission==="granted"); sw("snd", S.p.snd); sw("dnd", S.p.dnd);
+  $("dndt").hidden = !S.p.dnd; $("d1").value=S.p.d1; $("d2").value=S.p.d2;
 }
-async function loadStats(){
-  var r = await api("GET","admin_stats"); if(r.status!==200) return; var s = r.json;
-  var rows = Object.keys(s.bySource||{}).map(function(k){ var x = s.bySource[k]; return "<tr><td>"+esc(k)+"</td><td>"+x.total+"</td><td>"+x.approved+"</td><td>"+Math.round(100*x.approved/x.total)+"%</td></tr>"; }).join("");
-  $("lst").innerHTML = "<div class='stats'><div><b>"+s.pending+"</b><span class='sub'>Pendientes</span></div><div><b>"+s.approved+"</b><span class='sub'>Aprobadas</span></div><div><b>"+s.rejected+"</b><span class='sub'>Rechazadas</span></div><div><b>"+s.revoked+"</b><span class='sub'>Revocadas</span></div><div><b>"+s.total+"</b><span class='sub'>Total</span></div><div><b>"+s.signals24h+"</b><span class='sub'>Señales 24 h</span></div></div>"+
-    "<div class='card'><h2 style='font-size:1.05rem'>Por origen</h2><table><tr><th>Origen</th><th>Registros</th><th>Aprobadas</th><th>Tasa</th></tr>"+(rows||"<tr><td colspan='4' class='sub'>Sin datos</td></tr>")+"</table></div>";
+function toast(t){ var e=$("toast"); e.textContent=t; e.className="on"; clearTimeout(toast.h); toast.h=setTimeout(function(){ e.className=""; }, 3500); }
+function quiet(){ if(!S.p.dnd) return false; var n=new Date(), m=n.getHours()*60+n.getMinutes(), f=function(v){var p=v.split(":");return +p[0]*60+ +p[1];}, a=f(S.p.d1), b=f(S.p.d2); return a<=b ? (m>=a&&m<b) : (m>=a||m<b); }
+function beep(){ try{ var c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=.08; o.start(); o.stop(c.currentTime+.18); }catch(e){} }
+function notifyOne(g){
+  if(!wants(g) || quiet()) return;
+  toast((g.kind==="prealert" ? "Pre-alerta: " : "Nueva señal: ") + g.s + " " + g.side);
+  if(S.p.snd) beep();
+  if(S.p.push && window.Notification && Notification.permission==="granted"){ try{ new Notification(g.kind==="prealert" ? "Pre-alerta GratisFX" : "Nueva señal GratisFX", {body: g.s + " " + g.side}); }catch(e){} }
 }
-function reload(){ loadPending(); loadInbox(true); if(view==="accounts") loadAccounts(); if(view==="stats") loadStats(); }
+
+/* ---- pantallas ---- */
+function curView(){ return VIEWS.filter(function(x){ return !$("v-"+x).hidden; })[0]; }
 function show(v){
-  view = v; ["pending","accounts","signals","verify","inbox","stats"].forEach(function(x){ $("v-"+x).hidden = (x!==v); });
+  VIEWS.forEach(function(x){ $("v-"+x).hidden = (x!==v); });
+  $("nav").hidden = (v==="login" || v==="pin" || v==="pending");
   document.querySelectorAll("nav button").forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-v")===v); });
-  if(v==="pending") loadPending(); if(v==="accounts") loadAccounts(); if(v==="signals") loadSignals(); if(v==="stats") loadStats(); if(v==="verify") loadCfg(); if(v==="inbox") loadInbox();
-}
-document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){ show(b.getAttribute("data-v")); }; });
-$("q").oninput = function(){ clearTimeout($("q").h); $("q").h = setTimeout(loadAccounts, 350); }; $("fs").onchange = loadAccounts;
-$("sendsig").onclick = async function(){
-  var b = {asset:$("sa").value, side:$("sd").value, entry:$("se").value, sl:$("ss").value, tp1:$("s1").value, tp2:$("s2").value};
-  if(!b.asset.trim()){ toast("Escribe el activo."); return; }
-  if(!confirm("¿Enviar la señal "+b.asset.toUpperCase()+" a los usuarios con acceso?")) return;
-  var r = await api("POST","admin_signal",{body:b});
-  if(r.status===200){ toast("Señal enviada"); ["sa","se","ss","s1","s2"].forEach(function(i){ $(i).value=""; }); loadSignals(); } else toast("No se pudo enviar la señal.");
-};
-
-/*CSV*/
-function parseCSV(t){ t=t.replace(/^\uFEFF/,""); var first=t.split(/\r?\n/)[0]; var d=[",",";","\t"].sort(function(a,b){ return first.split(b).length-first.split(a).length; })[0]; var rows=[],row=[],f="",q=false;
-  for(var i=0;i<t.length;i++){ var c=t[i];
-    if(q){ if(c==='"'){ if(t[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; }
-    else if(c==='"') q=true; else if(c===d){ row.push(f); f=""; }
-    else if(c==="\n"||c==="\r"){ if(c==="\r"&&t[i+1]==="\n") i++; row.push(f); f=""; if(row.length>1||row[0]!=="") rows.push(row); row=[]; }
-    else f+=c; }
-  if(f!==""||row.length){ row.push(f); if(row.length>1||row[0]!=="") rows.push(row); } return rows; }
-function num(v){ var s=String(v==null?"":v).replace(/[^\d.,\-]/g,""); if(!s) return 0; var c=s.lastIndexOf(","), d=s.lastIndexOf(".");
-  if(c>-1&&d>-1) s = c>d ? s.replace(/\./g,"").replace(",",".") : s.replace(/,/g,""); else if(c>-1) s = /,\d{3}$/.test(s) ? s.replace(/,/g,"") : s.replace(",",".");
-  return parseFloat(s)||0; }
-/*FIN*/
-
-/* ---- verificación con CSV ---- */
-var ROWS = [];
-function opts(sel, h, optional, def){ sel.innerHTML = (optional?"<option value=''>(no usar)</option>":"") + h.map(function(x,i){ return "<option value='"+i+"'>"+esc(x||("columna "+(i+1)))+"</option>"; }).join(""); sel.value = def>=0 ? String(def) : (optional?"":"0"); }
-function guess(h, re){ for(var i=0;i<h.length;i++) if(re.test(String(h[i]).toLowerCase())) return i; return -1; }
-function fillMap(){
-  if(ROWS.length<2){ $("impmsg").innerHTML="<div class='msg bad'>El archivo no tiene datos.</div>"; $("map").hidden=true; return; }
-  var h = ROWS[0].map(function(x){ return String(x).trim(); });
-  opts($("mc"),h,false,guess(h,/account|cuenta|login|acct|n[uú]mero|number|\bid\b/)); opts($("me"),h,true,guess(h,/e-?mail|correo/)); opts($("mk"),h,true,guess(h,/balance|equity|capital|deposit|dep[oó]sito|saldo|fund/));
-  $("map").hidden=false; $("impmsg").innerHTML=""; $("prev").textContent = (ROWS.length-1)+" filas. Primera fila: "+ROWS[1].join(" | ").slice(0,160);
-}
-$("csv").onchange = function(){ var f=this.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ ROWS=parseCSV(String(rd.result)); fillMap(); }; rd.readAsText(f); };
-async function loadCfg(){
-  var r = await api("GET","admin_config");
-  if(r.status!==200){ $("cfginfo").innerHTML = "<span style='color:var(--bad)'>No se pudo leer la configuración ("+esc(errTxt(r))+"). Revisa que existan las colecciones Broker y Config en el CMS de Wix.</span>"; return; }
-  $("t1").value = r.json.tiers.scanners||""; $("t2").value = r.json.tiers.goldmoney||"";
-  $("cfginfo").textContent = "Cuentas del broker en la base: "+r.json.brokerRows+(r.json.lastImport ? ". Última importación: "+new Date(r.json.lastImport).toLocaleString() : ".");
-}
-$("savecfg").onclick = async function(){ var r = await api("POST","admin_config_save",{body:{scanners:$("t1").value, goldmoney:$("t2").value}});
-  if(r.status===200){ toast("Planes guardados"); loadCfg(); } else $("cfginfo").innerHTML = "<span style='color:var(--bad)'>No se pudo guardar ("+esc(errTxt(r))+"). Revisa que exista la colección Config en el CMS de Wix.</span>"; };
-$("imp").onclick = async function(){
-  var ic=+$("mc").value, ie=$("me").value===""?-1:+$("me").value, ik=$("mk").value===""?-1:+$("mk").value, m=$("impmsg");
-  var data = [];
-  ROWS.slice(1).forEach(function(r){ var em = ie>=0 ? String(r[ie]||"").trim().toLowerCase() : "", cap = ik>=0 ? num(r[ik]) : 0;
-    String(r[ic]||"").split(/[,;|\/\s]+/).forEach(function(t){ var a = t.replace(/\D/g,""); if(a.length>=5) data.push({account:a, email:em, capital:cap}); }); });
-  if(!data.length){ m.innerHTML="<div class='msg bad'>No se encontraron cuentas válidas. Revisa la columna de la cuenta.</div>"; return; }
-  if(!confirm("Se reemplazará la lista anterior del broker por este archivo ("+data.length+" cuentas). Las aprobadas que ya no aparezcan se marcarán para tu revisión. Solo se envían cuenta, correo y capital. ¿Continuar?")) return;
-  var ins=0, upd=0, batch=Date.now(); $("imp").disabled=true;
-  for(var i=0;i<data.length;i+=250){
-    m.innerHTML="<div class='msg'>Importando... "+Math.min(i+250,data.length)+" de "+data.length+"</div>";
-    var r = await api("POST","admin_import",{body:{rows:data.slice(i,i+250), batch:batch}});
-    if(r.status!==200){ m.innerHTML="<div class='msg bad'>Falló la importación ("+esc(errTxt(r))+"). Revisa que existan en el CMS de Wix las colecciones Broker y Config con sus campos. Puedes repetirla: no duplica datos.</div>"; $("imp").disabled=false; return; }
-    ins+=r.json.inserted; upd+=r.json.updated; }
-  m.innerHTML="<div class='msg'>Verificando cuentas pendientes...</div>";
-  var v = await api("POST","admin_rematch",{body:{batch:batch}}); $("imp").disabled=false;
-  if(v.status!==200){ m.innerHTML="<div class='msg bad'>Se importó el archivo, pero falló la verificación ("+esc(errTxt(v))+"). Vuelve a pulsar Importar.</div>"; return; }
-  var x = v.json;
-  m.innerHTML = "<div class='msg ok'><b>Listo.</b><br>Importadas: "+ins+" nuevas y "+upd+" actualizadas.<br>Cuentas aprobadas automáticamente: <b>"+x.approved+"</b><br>Pendientes que siguen sin aparecer en el CSV: "+x.stillPending+"<br>Cuentas que subieron de plan: "+x.upgraded+"<br>Cuentas de la lista anterior que ya no están: "+x.removed+
-    (x.missing.length ? "<br>Aprobadas que ya no aparecen en el CSV (revísalas): "+x.missing.map(esc).join(", ") : "")+"</div>";
-  loadCfg(); reload();
-};
-
-/* ---- bandeja de señales entrantes ---- */
-var AUTO = [], STL = {review:"Por revisar", published:"Publicada", error:"No se pudo leer", discarded:"Descartada"};
-async function loadInbox(quiet){
-  var r = await api("GET","admin_inbox"); if(r.status!==200) return;
-  AUTO = r.json.auto||[]; var items = r.json.items, rev = items.filter(function(x){ return x.state==="review"; }).length;
-  $("cin").hidden = !rev; $("cin").textContent = rev;
-  if(quiet && view!=="inbox") return;
-  var known = {}; items.forEach(function(i){ known[i.source]=1; }); AUTO.forEach(function(a){ known[a]=1; });
-  var sb = $("srcs"); sb.innerHTML = "";
-  Object.keys(known).forEach(function(k){
-    var l = document.createElement("label"), c = document.createElement("input"); l.style.cssText = "display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--paper);font-size:.9rem"; c.type="checkbox"; c.style.width="auto"; c.checked = AUTO.indexOf(k)>-1;
-    c.onchange = async function(){ var next = AUTO.filter(function(x){ return x!==k; }); if(c.checked) next.push(k);
-      var rs = await api("POST","admin_sources_save",{body:{auto:next}}); toast(rs.status===200 ? (c.checked?"Publicación automática activada: ":"Desactivada: ")+k : "No se pudo guardar"); loadInbox(); };
-    l.appendChild(c); l.appendChild(document.createTextNode("Publicar automáticamente: "+k)); sb.appendChild(l); });
-  if(!Object.keys(known).length) sb.innerHTML = "<span class='sub'>Aún no ha llegado ninguna señal.</span>";
-  var box = $("li"); box.innerHTML = "";
-  if(!items.length){ box.innerHTML = "<div class='card sub'>No hay mensajes entrantes.</div>"; return; }
-  items.forEach(function(i){ box.appendChild(inboxCard(i)); });
-}
-function inboxCard(i){
-  var d = document.createElement("div"); d.className = "card"; var p = i.parsed||{}, open = (i.state==="review"||i.state==="error");
-  d.innerHTML = "<div class='row'><b>"+esc(i.source)+"</b><span class='pill "+(i.state==="published"?"approved":i.state==="review"?"pending":"rejected")+"'>"+STL[i.state]+"</span></div><div class='sub'>"+ago(i.ts)+(i.reason?" &middot; "+esc(i.reason):"")+"</div>"+
-    "<details style='border:0;padding:6px 0'><summary class='sub'>Ver mensaje original</summary><pre style='white-space:pre-wrap;word-break:break-word;font-size:.8rem;color:var(--mute)'>"+esc(i.raw)+"</pre></details>"+
-    (open ? "<div class='row' style='gap:8px'><div style='flex:1 1 100px'><label>Activo</label><input class='f-a'></div><div style='flex:1 1 100px'><label>Operación</label><select class='f-s'><option value='buy'>Compra</option><option value='sell'>Venta</option></select></div><div style='flex:1 1 100px'><label>Tipo</label><select class='f-k'><option value='signal'>Señal</option><option value='prealert'>Pre-alerta</option></select></div><div style='flex:1 1 60px'><label>Etiqueta</label><input class='f-tag' maxlength='3'></div></div><div class='row' style='gap:8px'>"+
-      "<div style='flex:1 1 80px'><label>Entrada</label><input class='f-entry'></div><div style='flex:1 1 80px'><label>Stop loss</label><input class='f-sl'></div><div style='flex:1 1 80px'><label>TP 1</label><input class='f-tp1'></div><div style='flex:1 1 80px'><label>TP 2</label><input class='f-tp2'></div><div style='flex:1 1 80px'><label>TP 3</label><input class='f-tp3'></div></div><div class='acts'><button class='pub'>Publicar</button><button class='no dis'>Descartar</button></div>" : "");
-  if(open){
-    var g = function(c){ return d.querySelector(c); };
-    g(".f-a").value = p.asset||""; g(".f-s").value = /^(sell|venta|short)/i.test(p.side||"") ? "sell" : "buy"; g(".f-entry").value = p.entry||""; g(".f-sl").value = p.sl||""; g(".f-tp1").value = p.tp1||""; g(".f-tp2").value = p.tp2||""; g(".f-tp3").value = p.tp3||""; g(".f-k").value = p.kind==="prealert" ? "prealert" : "signal"; g(".f-tag").value = p.tag||"";
-    g(".pub").onclick = async function(){ var f = {asset:g(".f-a").value, side:g(".f-s").value, entry:g(".f-entry").value, sl:g(".f-sl").value, tp1:g(".f-tp1").value, tp2:g(".f-tp2").value, tp3:g(".f-tp3").value, kind:g(".f-k").value, tag:g(".f-tag").value};
-      if(!f.asset.trim()){ toast("Falta el activo."); return; } if(!confirm("¿Publicar "+f.asset.toUpperCase()+" a los usuarios con acceso?")) return;
-      var r = await api("POST","admin_inbox_publish",{body:{id:i.id, fields:f}}); toast(r.status===200?"Señal publicada":"No se pudo publicar"); loadInbox(); };
-    g(".dis").onclick = async function(){ await api("POST","admin_inbox_discard",{body:{id:i.id}}); loadInbox(); };
+  if(v==="signals") renderFeed(); if(v==="prefs") renderPrefs();
+  if(v==="acct"){ $("aem").textContent=S.user.em; $("aac").textContent="••••"+S.user.ac.slice(-3); $("plan").textContent=TIER[S.tier]||TIER.free; }
+  if(v==="pending"){
+    var T = { pending:["Valentina está verificando tu cuenta","Esto puede tardar un poco. Esta pantalla se actualiza sola y entrarás en cuanto se verifique."],
+              rejected:["Valentina no encontró tu cuenta en nuestro perfil","Te enviará las indicaciones y el documento para trasladarla. Cuando lo hagas, esta pantalla se actualizará sola."],
+              revoked:["Tu acceso está suspendido","Contacta con soporte para más información."] }[S.status] || ["Revisando tu cuenta",""];
+    $("pt").textContent = T[0]; $("pp").textContent = T[1]; $("pac").textContent = "••••" + S.user.ac.slice(-3);
   }
-  return d;
+  window.scrollTo(0,0);
 }
+function go(){
+  if(!S.user) return show("login");
+  if(S.status==="approved" && S.needPin) return show("pin");
+  if(S.status==="approved"){ var c = curView(); show(!c || c==="login" || c==="pending" || c==="pin" ? "signals" : c); }
+  else show("pending");
+}
+function logout(msg){
+  S.user=null; S.status=""; S.needPin=false; S.sigs=[]; S.seen={}; S.base=false; save(); go();
+  $("pin").value=""; $("pinbox").hidden=true; $("vmsg").innerHTML = msg ? "<div class='msg warn'>"+msg+"</div>" : "";
+}
+function signOut(){ var t = S.user && S.user.token; if(t) api("POST","logout",{body:{token:t}}); logout(); }
+var CLOSED = "Tu sesión se cerró: entraste desde otro dispositivo o tu acceso fue renovado.";
 
-function enter(){ $("login").hidden = true; $("app").hidden = false; $("out").hidden = false; show("pending"); }
-function logout(msg){ KEY=""; try{ sessionStorage.removeItem("gfx_admin"); }catch(e){} $("app").hidden = true; $("login").hidden = false; $("out").hidden = true; document.title = "GratisFX Admin"; lastPending = -1;
-  $("lmsg").innerHTML = msg ? "<div class='msg bad'>"+msg+"</div>" : ""; }
-$("out").onclick = function(){ logout(); };
-$("go").onclick = async function(){
-  KEY = $("key").value.trim(); if(!KEY) return;
-  $("lmsg").innerHTML = "<div class='msg'>Comprobando...</div>";
-  var r = await api("GET","admin_stats");
-  if(r.status===200){ try{ sessionStorage.setItem("gfx_admin", KEY); }catch(e){} $("key").value=""; $("lmsg").innerHTML=""; enter(); }
-  else if(r.status===403) logout("Clave incorrecta.");
-  else if(r.status===0) logout("No se pudo conectar con la API. Revisa tu conexión y que abras el panel desde gfx.astropips.com.");
-  else logout("La API respondió con un error ("+r.status+"). Revisa que hayas pegado y publicado la última versión de gfx-api.js en Wix.");
+/* ---- datos reales ---- */
+function applyStatus(j, withPrefs){
+  S.status = j.status; S.tier = j.tier || "free";
+  if(withPrefs && j.prefs && Object.keys(j.prefs).length) S.p = Object.assign(defPrefs(), j.prefs);
+  S.needPin = !!j.needPin; save();
+  if(S.status==="approved" && S.needPin){ show("pin"); return; }
+  go();
+  if(S.status==="approved") loadSignals(false);
+}
+async function refreshStatus(){
+  var r = await api("GET","status",{q:{token:S.user.token}});
+  if(r.status===401){ logout(CLOSED); return; }
+  if(r.status===200){ var was = S.status; applyStatus(r.json, false); if(was!=="approved" && S.status==="approved") toast("Valentina verificó tu cuenta."); }
+}
+async function loadSignals(notify){
+  if(!S.user) return;
+  var r = await api("GET","signals",{q:{token:S.user.token, limit:40}});
+  if(r.status===401){ logout(CLOSED); return; }
+  if(r.status===403){ if(r.json && r.json.needPin){ S.status="approved"; S.needPin=true; save(); go(); return; } S.status = (r.json && r.json.status) || "revoked"; save(); go(); return; }
+  if(r.status!==200 || !r.json || !r.json.items){ if(notify && curView()==="signals") toast("No se pudo actualizar. Revisa tu conexión."); return; }
+  var fresh = r.json.items.filter(function(i){ return !S.seen[i.id]; });
+  r.json.items.forEach(function(i){ S.seen[i.id]=1; });
+  S.sigs = r.json.items; save();
+  if(notify && S.base) fresh.slice().reverse().forEach(notifyOne);
+  S.base = true;
+  if(curView()==="signals") renderFeed();
+}
+function tick(){ if(!S.user || document.hidden) return; if(S.status==="approved") loadSignals(true); else refreshStatus(); }
+setInterval(tick, 15000);
+document.addEventListener("visibilitychange", tick);
+
+document.querySelectorAll("nav button").forEach(function(b){ b.onclick=function(){ show(b.getAttribute("data-v")); }; });
+$("sim").onclick = function(){ loadSignals(true); };
+$("pout").onclick = signOut; $("out").onclick = signOut;
+$("pinok").onclick = async function(){
+  var a = $("pin1").value.replace(/\D/g,""), b = $("pin2").value.replace(/\D/g,""), m = $("pinmsg");
+  var weak = /^(\d)\1{5}$/.test(a) || "0123456789".indexOf(a)>-1 || "9876543210".indexOf(a)>-1;
+  if(a.length!==6){ m.innerHTML="<div class='msg warn'>El PIN debe tener 6 números.</div>"; return; }
+  if(weak){ m.innerHTML="<div class='msg warn'>Elige un PIN menos obvio: evita 123456 o números repetidos.</div>"; return; }
+  if(a!==b){ m.innerHTML="<div class='msg warn'>Los dos PIN no coinciden.</div>"; return; }
+  $("pinok").disabled=true;
+  var r = await api("POST","setpin",{body:{token:S.user.token, pin:a}});
+  $("pinok").disabled=false;
+  if(r.status===200){ S.needPin=false; $("pin1").value=""; $("pin2").value=""; m.innerHTML=""; toast("PIN guardado. Recuérdalo: lo pedimos al entrar desde otro dispositivo."); show("signals"); loadSignals(false); }
+  else if(r.status===401){ logout(CLOSED); }
+  else if(r.status===400){ m.innerHTML="<div class='msg warn'>Elige un PIN menos obvio.</div>"; }
+  else m.innerHTML="<div class='msg warn'>No se pudo guardar el PIN. Inténtalo de nuevo.</div>";
 };
-$("key").onkeydown = function(e){ if(e.key==="Enter") $("go").click(); };
-setInterval(function(){ if(KEY && !document.hidden) reload(); }, 30000);
-if(KEY){ api("GET","admin_stats").then(function(r){ if(r.status===200) enter(); else logout(); }); }
+$("forgot").onclick = async function(e){
+  e.preventDefault();
+  var em = $("em").value.trim().toLowerCase(), ac = $("ac").value.replace(/\D/g,""), m = $("vmsg");
+  if(!/^\S+@\S+\.\S+$/.test(em) || ac.length<5){ m.innerHTML="<div class='msg warn'>Escribe tu correo y tu número de cuenta y vuelve a pulsar «¿Olvidaste tu PIN?».</div>"; return; }
+  var r = await api("POST","pin_forgot",{body:{email:em, account:ac}});
+  m.innerHTML = r.status===200 ? "<div class='msg ok'>Listo: Valentina recibió tu solicitud. Cuando se restablezca tu PIN, entra con tu correo y tu cuenta y podrás crear uno nuevo.</div>" : "<div class='msg warn'>No se pudo enviar la solicitud. Inténtalo de nuevo.</div>";
+};
+
+$("val").onclick = async function(){
+  var em=$("em").value.trim().toLowerCase(), ac=$("ac").value.replace(/\D/g,""), m=$("vmsg");
+  if(!/^\S+@\S+\.\S+$/.test(em)){ m.innerHTML="<div class='msg warn'>Escribe un correo válido.</div>"; return; }
+  if(ac.length<5){ m.innerHTML="<div class='msg warn'>Escribe tu número de cuenta (5 cifras o más).</div>"; return; }
+  m.innerHTML="<div class='msg'>Enviando tu cuenta...</div>"; $("val").disabled=true;
+  var src = ""; try{ src = new URLSearchParams(location.search).get("s") || ""; }catch(e){}
+  var r = await api("POST","register",{body:{email:em, account:ac, pin:$("pin").value, source:src || "app"}});
+  $("val").disabled=false;
+  if(r.status===200 && r.json && r.json.token){
+    S.user = {em:em, ac:ac, token:r.json.token}; S.seen={}; S.base=false; m.innerHTML=""; applyStatus(r.json, true);
+  } else if(r.status===401 && r.json && r.json.error==="pin_requerido"){
+    $("pinbox").hidden=false; $("pin").focus(); m.innerHTML="<div class='msg'>Escribe el PIN que creaste.</div>";
+  } else if(r.status===401 && r.json && r.json.error==="pin_incorrecto"){
+    $("pinbox").hidden=false; m.innerHTML="<div class='msg warn'>PIN incorrecto. Te quedan "+r.json.left+" intento(s).</div>";
+  } else if(r.status===429){
+    $("pinbox").hidden=false; m.innerHTML="<div class='msg warn'>Demasiados intentos. Espera "+((r.json && r.json.minutes) || 15)+" minutos o pulsa «¿Olvidaste tu PIN?».</div>";
+  } else if(r.status===409){ m.innerHTML="<div class='msg warn'>Esa cuenta ya está registrada con otro correo. Usa el correo con el que la registraste.</div>";
+  } else if(r.status===0){ m.innerHTML="<div class='msg warn'>No se pudo conectar. Revisa tu internet e inténtalo de nuevo.</div>";
+  } else { m.innerHTML="<div class='msg warn'>Ocurrió un error. Inténtalo de nuevo en unos minutos.</div>"; }
+};
+$("push").onclick = function(){
+  if(S.p.push){ S.p.push=false; savePrefs(); renderPrefs(); return; }
+  if(!window.Notification){ toast("Este navegador no admite notificaciones."); return; }
+  Notification.requestPermission().then(function(r){ S.p.push = (r==="granted"); if(r!=="granted") toast("Permiso de notificaciones no concedido."); savePrefs(); renderPrefs(); });
+};
+$("snd").onclick = function(){ S.p.snd=!S.p.snd; savePrefs(); renderPrefs(); };
+$("dnd").onclick = function(){ S.p.dnd=!S.p.dnd; savePrefs(); renderPrefs(); };
+$("d1").onchange = function(){ S.p.d1=this.value; savePrefs(); }; $("d2").onchange = function(){ S.p.d2=this.value; savePrefs(); };
+
+async function boot(){
+  load(); go();
+  if(!S.user) return;
+  var r = await api("GET","status",{q:{token:S.user.token}});
+  if(r.status===401) logout(CLOSED); else if(r.status===200) applyStatus(r.json, true); else toast("Sin conexión: mostrando los últimos datos guardados.");
+}
+var AV = "data:image/jpeg;base64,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";
+document.querySelectorAll("[data-av]").forEach(function(i){ i.src = AV; });
+boot();
 </script>
 </body>
 </html>

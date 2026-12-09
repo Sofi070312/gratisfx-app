@@ -127,6 +127,7 @@ async function api(method, route, o){
 function toast(t){ var e=$("toast"); e.textContent=t; e.className="on"; clearTimeout(toast.h); toast.h=setTimeout(function(){ e.className=""; }, 3000); }
 function esc(t){ var d=document.createElement("div"); d.textContent = t == null ? "" : t; return d.innerHTML; }
 function ago(ts){ if(!ts) return ""; var m = Math.round((Date.now()-new Date(ts).getTime())/6e4); return m<1?"ahora":m<60?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":"hace "+Math.round(m/1440)+" d"; }
+function errTxt(r){ return "error " + r.status + ((r.json && r.json.detail) ? ": " + r.json.detail : ""); }
 var ST = {pending:"Pendiente", approved:"Aprobada", rejected:"Rechazada", revoked:"Revocada"};
 
 function accountCard(a){
@@ -134,10 +135,10 @@ function accountCard(a){
   var acts = "";
   if(a.status !== "approved") acts += "<button data-a='approve'>Aprobar</button>";
   if(a.status === "pending") acts += "<button class='no' data-a='reject'>Rechazar</button>";
-  if(a.status === "approved") acts += "<button class='no' data-a='revoke'>Revocar</button><button class='gh' data-a='pin'>Nuevo PIN</button>";
+  if(a.status === "approved") acts += "<button class='no' data-a='revoke'>Revocar</button><button class='gh' data-a='pin'>Restablecer PIN</button>";
   acts += "<button class='gh' data-a='remove'>Eliminar</button>";
   d.innerHTML = "<div class='row'><b>"+esc(a.email)+"</b><span class='pill "+a.status+"'>"+ST[a.status]+"</span></div>"+
-    "<div class='sub'>Cuenta <b style='color:var(--paper)'>"+esc(a.account)+"</b> &middot; origen: "+esc(a.source||"app")+" &middot; "+ago(a.createdAt)+(a.note?" &middot; nota: "+esc(a.note):"")+"</div>"+
+    "<div class='sub'>Cuenta <b style='color:var(--paper)'>"+esc(a.account)+"</b> &middot; origen: "+esc(a.source||"app")+" &middot; "+ago(a.createdAt)+(a.note?" &middot; nota: "+esc(a.note):"")+(a.pinReq?" &middot; <b style='color:var(--warn)'>pidió restablecer su PIN</b>":"")+"</div>"+
     "<div class='row' style='gap:8px'><div style='flex:1 1 140px'><label>Plan</label><select class='tier'><option value='free'>Señales GRATIS</option><option value='scanners'>Scanners</option><option value='goldmoney'>GoldMoney</option></select></div>"+
     "<div style='flex:2 1 180px'><label>Nota (opcional)</label><input class='note' maxlength='200'></div></div><div class='acts'>"+acts+"</div>";
   d.querySelector(".tier").value = a.tier || "free";
@@ -145,9 +146,9 @@ function accountCard(a){
   return d;
 }
 async function act(a, action, d){
-  if(action === "pin"){ if(!confirm("Se generará un PIN nuevo y se cerrará la sesión de "+a.email+". ¿Continuar?")) return;
+  if(action === "pin"){ if(!confirm("Se borrará el PIN de "+a.email+" y se cerrará su sesión. Hazlo solo después de confirmar que es él. Podrá crear uno nuevo al volver a entrar. ¿Continuar?")) return;
     var rp = await api("POST","admin_pin_reset",{body:{id:a.id}});
-    if(rp.status===200) prompt("PIN nuevo de "+a.email+" (cópialo y envíaselo):", rp.json.pin); else toast("No se pudo generar el PIN"); return; }
+    toast(rp.status===200 ? "PIN restablecido: ya puede crear uno nuevo" : "No se pudo restablecer el PIN"); return reload(); }
   if(action === "remove"){ if(!confirm("¿Eliminar definitivamente la cuenta de "+a.email+"?")) return;
     var r0 = await api("POST","admin_remove",{body:{kind:"account", id:a.id}}); toast(r0.status===200 ? "Cuenta eliminada" : "No se pudo eliminar"); return reload(); }
   if(action === "revoke" && !confirm("¿Revocar el acceso de "+a.email+"?")) return;
@@ -160,11 +161,17 @@ async function loadPending(){
   var r = await api("GET","admin_list",{q:{status:"pending"}});
   if(r.status===403){ return logout("Clave incorrecta o sin permiso."); }
   if(r.status!==200) return;
-  var n = r.json.items.length;
+  var r2 = await api("GET","admin_list",{q:{pinreq:"1"}});
+  var rq = (r2.status===200 && r2.json.items) || [], pend = r.json.items, n = pend.length + rq.length;
   $("cp").hidden = !n; $("cp").textContent = n; document.title = (n ? "("+n+") " : "") + "GratisFX Admin";
-  if(lastPending >= 0 && n > lastPending) toast("Nueva cuenta pendiente");
+  if(lastPending >= 0 && n > lastPending) toast("Hay una solicitud nueva");
   lastPending = n;
-  if(view === "pending") fill($("lp"), r.json.items, "No hay cuentas pendientes.");
+  if(view !== "pending") return;
+  var box = $("lp"); box.innerHTML = "";
+  function head(t){ var h = document.createElement("h2"); h.style.cssText = "font-size:1.05rem;margin-top:16px"; h.textContent = t; box.appendChild(h); }
+  if(rq.length){ head("Solicitudes de PIN ("+rq.length+")"); rq.forEach(function(a){ box.appendChild(accountCard(a)); }); }
+  if(pend.length){ head("Cuentas pendientes ("+pend.length+")"); pend.forEach(function(a){ box.appendChild(accountCard(a)); }); }
+  if(!n) box.innerHTML = "<div class='card sub'>No hay cuentas pendientes ni solicitudes de PIN.</div>";
 }
 async function loadAccounts(){
   var r = await api("GET","admin_list",{q:{status:$("fs").value, q:$("q").value}});
@@ -176,7 +183,7 @@ async function loadSignals(){
   if(!r.json.items.length){ box.innerHTML = "<div class='card sub'>Aún no hay señales.</div>"; return; }
   r.json.items.forEach(function(s){
     var d = document.createElement("div"); d.className = "card";
-    d.innerHTML = "<div class='row'><b>"+esc(s.asset)+" &middot; "+esc(s.side)+"</b><span class='sub'>"+ago(s.ts)+" &middot; "+esc(s.source)+"</span></div><div class='sub'>Entrada "+esc(s.entry)+" &middot; SL "+esc(s.sl)+" &middot; TP1 "+esc(s.tp1)+" &middot; TP2 "+esc(s.tp2)+"</div><div class='acts'><button class='gh'>Eliminar</button></div>";
+    d.innerHTML = "<div class='row'><b>"+esc(s.asset)+" &middot; "+esc(s.side)+(s.tag?" &middot; Señal "+esc(s.tag):"")+(s.kind==="prealert"?" &middot; pre-alerta":"")+"</b><span class='sub'>"+ago(s.ts)+" &middot; "+esc(s.source)+"</span></div><div class='sub'>Entrada "+esc(s.entry)+" &middot; SL "+esc(s.sl)+" &middot; TP1 "+esc(s.tp1)+" &middot; TP2 "+esc(s.tp2)+(s.tp3?" &middot; TP3 "+esc(s.tp3):"")+"</div><div class='acts'><button class='gh'>Eliminar</button></div>";
     d.querySelector("button").onclick = async function(){ if(!confirm("¿Eliminar esta señal?")) return; await api("POST","admin_remove",{body:{kind:"signal", id:s.id}}); toast("Señal eliminada"); loadSignals(); };
     box.appendChild(d); });
 }
@@ -227,27 +234,31 @@ function fillMap(){
 }
 $("csv").onchange = function(){ var f=this.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ ROWS=parseCSV(String(rd.result)); fillMap(); }; rd.readAsText(f); };
 async function loadCfg(){
-  var r = await api("GET","admin_config"); if(r.status!==200) return;
+  var r = await api("GET","admin_config");
+  if(r.status!==200){ $("cfginfo").innerHTML = "<span style='color:var(--bad)'>No se pudo leer la configuración ("+esc(errTxt(r))+"). Revisa que existan las colecciones Broker y Config en el CMS de Wix.</span>"; return; }
   $("t1").value = r.json.tiers.scanners||""; $("t2").value = r.json.tiers.goldmoney||"";
   $("cfginfo").textContent = "Cuentas del broker en la base: "+r.json.brokerRows+(r.json.lastImport ? ". Última importación: "+new Date(r.json.lastImport).toLocaleString() : ".");
 }
-$("savecfg").onclick = async function(){ var r = await api("POST","admin_config_save",{body:{scanners:$("t1").value, goldmoney:$("t2").value}}); toast(r.status===200?"Planes guardados":"No se pudo guardar"); loadCfg(); };
+$("savecfg").onclick = async function(){ var r = await api("POST","admin_config_save",{body:{scanners:$("t1").value, goldmoney:$("t2").value}});
+  if(r.status===200){ toast("Planes guardados"); loadCfg(); } else $("cfginfo").innerHTML = "<span style='color:var(--bad)'>No se pudo guardar ("+esc(errTxt(r))+"). Revisa que exista la colección Config en el CMS de Wix.</span>"; };
 $("imp").onclick = async function(){
   var ic=+$("mc").value, ie=$("me").value===""?-1:+$("me").value, ik=$("mk").value===""?-1:+$("mk").value, m=$("impmsg");
-  var data = ROWS.slice(1).map(function(r){ return {account:String(r[ic]||"").replace(/\D/g,""), email: ie>=0?String(r[ie]||"").trim().toLowerCase():"", capital: ik>=0?num(r[ik]):0}; }).filter(function(x){ return x.account.length>=5; });
+  var data = [];
+  ROWS.slice(1).forEach(function(r){ var em = ie>=0 ? String(r[ie]||"").trim().toLowerCase() : "", cap = ik>=0 ? num(r[ik]) : 0;
+    String(r[ic]||"").split(/[,;|\/\s]+/).forEach(function(t){ var a = t.replace(/\D/g,""); if(a.length>=5) data.push({account:a, email:em, capital:cap}); }); });
   if(!data.length){ m.innerHTML="<div class='msg bad'>No se encontraron cuentas válidas. Revisa la columna de la cuenta.</div>"; return; }
-  if(!confirm("Se importarán "+data.length+" cuentas y se verificarán las pendientes. ¿Continuar?")) return;
-  var ins=0, upd=0; $("imp").disabled=true;
+  if(!confirm("Se reemplazará la lista anterior del broker por este archivo ("+data.length+" cuentas). Las aprobadas que ya no aparezcan se marcarán para tu revisión. Solo se envían cuenta, correo y capital. ¿Continuar?")) return;
+  var ins=0, upd=0, batch=Date.now(); $("imp").disabled=true;
   for(var i=0;i<data.length;i+=250){
     m.innerHTML="<div class='msg'>Importando... "+Math.min(i+250,data.length)+" de "+data.length+"</div>";
-    var r = await api("POST","admin_import",{body:{rows:data.slice(i,i+250)}});
-    if(r.status!==200){ m.innerHTML="<div class='msg bad'>Falló la importación en el bloque "+(i/250+1)+" (error "+r.status+"). Puedes repetirla: no duplica datos.</div>"; $("imp").disabled=false; return; }
+    var r = await api("POST","admin_import",{body:{rows:data.slice(i,i+250), batch:batch}});
+    if(r.status!==200){ m.innerHTML="<div class='msg bad'>Falló la importación ("+esc(errTxt(r))+"). Revisa que existan en el CMS de Wix las colecciones Broker y Config con sus campos. Puedes repetirla: no duplica datos.</div>"; $("imp").disabled=false; return; }
     ins+=r.json.inserted; upd+=r.json.updated; }
   m.innerHTML="<div class='msg'>Verificando cuentas pendientes...</div>";
-  var v = await api("POST","admin_rematch",{body:{}}); $("imp").disabled=false;
-  if(v.status!==200){ m.innerHTML="<div class='msg bad'>Se importó el archivo, pero falló la verificación (error "+v.status+"). Vuelve a pulsar Importar.</div>"; return; }
+  var v = await api("POST","admin_rematch",{body:{batch:batch}}); $("imp").disabled=false;
+  if(v.status!==200){ m.innerHTML="<div class='msg bad'>Se importó el archivo, pero falló la verificación ("+esc(errTxt(v))+"). Vuelve a pulsar Importar.</div>"; return; }
   var x = v.json;
-  m.innerHTML = "<div class='msg ok'><b>Listo.</b><br>Importadas: "+ins+" nuevas y "+upd+" actualizadas.<br>Cuentas aprobadas automáticamente: <b>"+x.approved+"</b><br>Pendientes que siguen sin aparecer en el CSV: "+x.stillPending+"<br>Cuentas que subieron de plan: "+x.upgraded+
+  m.innerHTML = "<div class='msg ok'><b>Listo.</b><br>Importadas: "+ins+" nuevas y "+upd+" actualizadas.<br>Cuentas aprobadas automáticamente: <b>"+x.approved+"</b><br>Pendientes que siguen sin aparecer en el CSV: "+x.stillPending+"<br>Cuentas que subieron de plan: "+x.upgraded+"<br>Cuentas de la lista anterior que ya no están: "+x.removed+
     (x.missing.length ? "<br>Aprobadas que ya no aparecen en el CSV (revísalas): "+x.missing.map(esc).join(", ") : "")+"</div>";
   loadCfg(); reload();
 };
@@ -275,12 +286,12 @@ function inboxCard(i){
   var d = document.createElement("div"); d.className = "card"; var p = i.parsed||{}, open = (i.state==="review"||i.state==="error");
   d.innerHTML = "<div class='row'><b>"+esc(i.source)+"</b><span class='pill "+(i.state==="published"?"approved":i.state==="review"?"pending":"rejected")+"'>"+STL[i.state]+"</span></div><div class='sub'>"+ago(i.ts)+(i.reason?" &middot; "+esc(i.reason):"")+"</div>"+
     "<details style='border:0;padding:6px 0'><summary class='sub'>Ver mensaje original</summary><pre style='white-space:pre-wrap;word-break:break-word;font-size:.8rem;color:var(--mute)'>"+esc(i.raw)+"</pre></details>"+
-    (open ? "<div class='row' style='gap:8px'><div style='flex:1 1 100px'><label>Activo</label><input class='f-a'></div><div style='flex:1 1 100px'><label>Operación</label><select class='f-s'><option value='buy'>Compra</option><option value='sell'>Venta</option></select></div></div><div class='row' style='gap:8px'>"+
-      "<div style='flex:1 1 80px'><label>Entrada</label><input class='f-entry'></div><div style='flex:1 1 80px'><label>Stop loss</label><input class='f-sl'></div><div style='flex:1 1 80px'><label>TP 1</label><input class='f-tp1'></div><div style='flex:1 1 80px'><label>TP 2</label><input class='f-tp2'></div></div><div class='acts'><button class='pub'>Publicar</button><button class='no dis'>Descartar</button></div>" : "");
+    (open ? "<div class='row' style='gap:8px'><div style='flex:1 1 100px'><label>Activo</label><input class='f-a'></div><div style='flex:1 1 100px'><label>Operación</label><select class='f-s'><option value='buy'>Compra</option><option value='sell'>Venta</option></select></div><div style='flex:1 1 100px'><label>Tipo</label><select class='f-k'><option value='signal'>Señal</option><option value='prealert'>Pre-alerta</option></select></div><div style='flex:1 1 60px'><label>Etiqueta</label><input class='f-tag' maxlength='3'></div></div><div class='row' style='gap:8px'>"+
+      "<div style='flex:1 1 80px'><label>Entrada</label><input class='f-entry'></div><div style='flex:1 1 80px'><label>Stop loss</label><input class='f-sl'></div><div style='flex:1 1 80px'><label>TP 1</label><input class='f-tp1'></div><div style='flex:1 1 80px'><label>TP 2</label><input class='f-tp2'></div><div style='flex:1 1 80px'><label>TP 3</label><input class='f-tp3'></div></div><div class='acts'><button class='pub'>Publicar</button><button class='no dis'>Descartar</button></div>" : "");
   if(open){
     var g = function(c){ return d.querySelector(c); };
-    g(".f-a").value = p.asset||""; g(".f-s").value = /^(sell|venta|short)/i.test(p.side||"") ? "sell" : "buy"; g(".f-entry").value = p.entry||""; g(".f-sl").value = p.sl||""; g(".f-tp1").value = p.tp1||""; g(".f-tp2").value = p.tp2||"";
-    g(".pub").onclick = async function(){ var f = {asset:g(".f-a").value, side:g(".f-s").value, entry:g(".f-entry").value, sl:g(".f-sl").value, tp1:g(".f-tp1").value, tp2:g(".f-tp2").value};
+    g(".f-a").value = p.asset||""; g(".f-s").value = /^(sell|venta|short)/i.test(p.side||"") ? "sell" : "buy"; g(".f-entry").value = p.entry||""; g(".f-sl").value = p.sl||""; g(".f-tp1").value = p.tp1||""; g(".f-tp2").value = p.tp2||""; g(".f-tp3").value = p.tp3||""; g(".f-k").value = p.kind==="prealert" ? "prealert" : "signal"; g(".f-tag").value = p.tag||"";
+    g(".pub").onclick = async function(){ var f = {asset:g(".f-a").value, side:g(".f-s").value, entry:g(".f-entry").value, sl:g(".f-sl").value, tp1:g(".f-tp1").value, tp2:g(".f-tp2").value, tp3:g(".f-tp3").value, kind:g(".f-k").value, tag:g(".f-tag").value};
       if(!f.asset.trim()){ toast("Falta el activo."); return; } if(!confirm("¿Publicar "+f.asset.toUpperCase()+" a los usuarios con acceso?")) return;
       var r = await api("POST","admin_inbox_publish",{body:{id:i.id, fields:f}}); toast(r.status===200?"Señal publicada":"No se pudo publicar"); loadInbox(); };
     g(".dis").onclick = async function(){ await api("POST","admin_inbox_discard",{body:{id:i.id}}); loadInbox(); };

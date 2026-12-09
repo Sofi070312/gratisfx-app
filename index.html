@@ -24,7 +24,7 @@ h2{font-size:1.5rem;margin-bottom:6px}
 .sub{color:var(--mute)}
 .card{background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
 label{display:block;font-weight:600;margin:12px 0 4px;font-size:.9rem}
-input[type=text],input[type=email],input[type=time]{width:100%;background:var(--ink);border:1px solid var(--line);border-radius:8px;color:var(--paper);padding:12px;font:inherit}
+input[type=text],input[type=email],input[type=time],input[type=password]{width:100%;background:var(--ink);border:1px solid var(--line);border-radius:8px;color:var(--paper);padding:12px;font:inherit}
 input:focus-visible,button:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
 .btn{display:block;width:100%;margin-top:16px;padding:13px 18px;border-radius:8px;border:2px solid var(--g);background:linear-gradient(135deg,var(--g),var(--t));color:#03140a;font:700 1rem var(--sans);cursor:pointer;text-align:center;text-decoration:none}
 .btn.ghost{background:none;color:var(--g2)}
@@ -64,6 +64,7 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 .av{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
 .vl{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .pinbig{font:700 2.4rem Georgia,serif;letter-spacing:.3em;text-align:center;padding:14px 14px 14px 26px;border:1px dashed var(--g);border-radius:12px;margin:14px 0}
+.sig.pre{border-style:dashed;border-color:#f3c85b}
 .small{font-size:.76rem;color:var(--mute);margin-top:18px}
 @media (prefers-reduced-motion:reduce){#toast,.sw::after{transition:none}}
 </style>
@@ -82,6 +83,7 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
     <label for="ac">Número de cuenta del broker</label><input type="text" id="ac" inputmode="numeric" placeholder="Ej. 1234567">
     <div id="pinbox" hidden><label for="pin">PIN de acceso</label><input type="password" id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 dígitos"></div>
     <button class="btn" id="val">Validar mi cuenta</button>
+    <p class="small" style="text-align:center;margin-top:12px"><a href="#" id="forgot" style="color:var(--g2)">¿Olvidaste tu PIN?</a></p>
     <div id="vmsg" aria-live="polite"></div>
   </div>
   <p class="small">Valentina revisa tu cuenta en segundos. Si todavía no aparece en nuestro listado, esta pantalla se actualiza sola cuando se verifique.</p>
@@ -90,10 +92,13 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 <section class="view" id="v-pin" hidden>
   <div class="vl"><img class="av" data-av alt=""><span class="sub">Valentina, asistente virtual de GratisFX</span></div>
   <h2>Tu cuenta fue verificada</h2>
-  <p class="sub">Este es tu PIN de acceso. Lo necesitarás, junto con tu correo y tu número de cuenta, cada vez que entres desde otro dispositivo.</p>
-  <div class="pinbig" id="pinv"></div>
-  <p class="sub"><b style="color:var(--paper)">Guárdalo ahora</b>: no se vuelve a mostrar. Si lo pierdes, soporte puede generarte uno nuevo. No lo compartas con nadie.</p>
-  <button class="btn" id="pinok">Ya lo guardé, continuar</button>
+  <p class="sub">Crea tu PIN de acceso: 6 números que recuerdes. Te lo pediremos, junto con tu correo y tu número de cuenta, cada vez que entres desde otro dispositivo. No lo compartas y evita secuencias como 123456.</p>
+  <div class="card">
+    <label for="pin1">Tu PIN</label><input type="password" id="pin1" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="6 dígitos">
+    <label for="pin2">Repite tu PIN</label><input type="password" id="pin2" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="6 dígitos">
+    <button class="btn" id="pinok">Guardar mi PIN</button>
+    <div id="pinmsg" aria-live="polite"></div>
+  </div>
 </section>
 
 <section class="view" id="v-pending" hidden>
@@ -172,6 +177,12 @@ function off(sym){ return !!S.p.off[sym]; }
 function wants(g){ return !off(g.s) && (S.p.side==="both" || (S.p.side==="buy")===(g.side==="Compra")); }
 function ago(ts){ var m = Math.round((Date.now()-ts)/6e4); return m<1?"ahora":m<60?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":"hace "+Math.round(m/1440)+" d"; }
 
+function sigCard(g){
+  var head = "<div class='top'><span><b class='s'>"+g.s+"</b><span class='tag'>"+(MK[g.m]||"")+(g.tag?" &middot; Señal "+g.tag:"")+"</span></span><span class='pill "+(g.side==="Compra"?"buy":"sell")+"'>"+g.side+"</span></div>";
+  if(g.kind==="prealert") return "<div class='card sig pre'>"+head+"<div class='sub' style='margin-top:8px'>Pre-alerta: posible señal en formación. Espera la señal con sus niveles.</div><div class='when'>"+ago(g.ts)+"</div></div>";
+  var lv = [["Entrada",g.e],["Stop loss",g.sl],["TP 1",g.t1],["TP 2",g.t2]]; if(g.t3) lv.push(["TP 3",g.t3]);
+  return "<div class='card sig'>"+head+"<div class='lv' style='grid-template-columns:repeat("+lv.length+",1fr)'>"+lv.map(function(x){ return "<span>"+x[0]+"<b>"+x[1]+"</b></span>"; }).join("")+"</div><div class='when'>"+ago(g.ts)+"</div></div>";
+}
 function renderFeed(){
   var on = Object.keys(MK).filter(function(k){ return AS.some(function(a){return a.m===k && !off(a.s);}); });
   $("mine").textContent = on.length ? "Recibes: " + on.map(function(k){return MK[k];}).join(", ") : "No tienes activos seleccionados. Ajusta tus preferencias.";
@@ -180,8 +191,7 @@ function renderFeed(){
     var b = document.createElement("button"); b.className="chip"; b.textContent=c[1]; b.setAttribute("aria-pressed", filt===c[0]);
     b.onclick = function(){ filt=c[0]; renderFeed(); }; $("chips").appendChild(b); });
   var l = S.sigs.filter(function(g){ return wants(g) && (filt==="all"||g.m===filt); });
-  $("feed").innerHTML = l.length ? l.map(function(g){ return "<div class='card sig'><div class='top'><span><b class='s'>"+g.s+"</b><span class='tag'>"+(MK[g.m]||"")+"</span></span><span class='pill "+(g.side==="Compra"?"buy":"sell")+"'>"+g.side+"</span></div>"+
-    "<div class='lv'><span>Entrada<b>"+g.e+"</b></span><span>Stop loss<b>"+g.sl+"</b></span><span>TP 1<b>"+g.t1+"</b></span><span>TP 2<b>"+g.t2+"</b></span></div><div class='when'>"+ago(g.ts)+"</div></div>"; }).join("")
+  $("feed").innerHTML = l.length ? l.map(sigCard).join("")
     : "<div class='card sub'>Aún no hay señales con tus filtros. Cuando llegue una, te avisamos.</div>";
 }
 function sw(id, on){ $(id).setAttribute("aria-pressed", on); }
@@ -206,9 +216,9 @@ function quiet(){ if(!S.p.dnd) return false; var n=new Date(), m=n.getHours()*60
 function beep(){ try{ var c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=.08; o.start(); o.stop(c.currentTime+.18); }catch(e){} }
 function notifyOne(g){
   if(!wants(g) || quiet()) return;
-  toast("Nueva señal: " + g.s + " " + g.side);
+  toast((g.kind==="prealert" ? "Pre-alerta: " : "Nueva señal: ") + g.s + " " + g.side);
   if(S.p.snd) beep();
-  if(S.p.push && window.Notification && Notification.permission==="granted"){ try{ new Notification("Nueva señal GratisFX", {body: g.s + " " + g.side}); }catch(e){} }
+  if(S.p.push && window.Notification && Notification.permission==="granted"){ try{ new Notification(g.kind==="prealert" ? "Pre-alerta GratisFX" : "Nueva señal GratisFX", {body: g.s + " " + g.side}); }catch(e){} }
 }
 
 /* ---- pantallas ---- */
@@ -229,12 +239,12 @@ function show(v){
 }
 function go(){
   if(!S.user) return show("login");
-  if(curView()==="pin") return;
-  if(S.status==="approved"){ var c = curView(); show(!c || c==="login" || c==="pending" ? "signals" : c); }
+  if(S.status==="approved" && S.needPin) return show("pin");
+  if(S.status==="approved"){ var c = curView(); show(!c || c==="login" || c==="pending" || c==="pin" ? "signals" : c); }
   else show("pending");
 }
 function logout(msg){
-  S.user=null; S.status=""; S.sigs=[]; S.seen={}; S.base=false; save(); go();
+  S.user=null; S.status=""; S.needPin=false; S.sigs=[]; S.seen={}; S.base=false; save(); go();
   $("pin").value=""; $("pinbox").hidden=true; $("vmsg").innerHTML = msg ? "<div class='msg warn'>"+msg+"</div>" : "";
 }
 function signOut(){ var t = S.user && S.user.token; if(t) api("POST","logout",{body:{token:t}}); logout(); }
@@ -244,8 +254,8 @@ var CLOSED = "Tu sesión se cerró: entraste desde otro dispositivo o tu acceso 
 function applyStatus(j, withPrefs){
   S.status = j.status; S.tier = j.tier || "free";
   if(withPrefs && j.prefs && Object.keys(j.prefs).length) S.p = Object.assign(defPrefs(), j.prefs);
-  save();
-  if(j.pin){ $("pinv").textContent = j.pin; show("pin"); return; }
+  S.needPin = !!j.needPin; save();
+  if(S.status==="approved" && S.needPin){ show("pin"); return; }
   go();
   if(S.status==="approved") loadSignals(false);
 }
@@ -258,7 +268,7 @@ async function loadSignals(notify){
   if(!S.user) return;
   var r = await api("GET","signals",{q:{token:S.user.token, limit:40}});
   if(r.status===401){ logout(CLOSED); return; }
-  if(r.status===403){ S.status = (r.json && r.json.status) || "revoked"; save(); go(); return; }
+  if(r.status===403){ if(r.json && r.json.needPin){ S.status="approved"; S.needPin=true; save(); go(); return; } S.status = (r.json && r.json.status) || "revoked"; save(); go(); return; }
   if(r.status!==200 || !r.json || !r.json.items){ if(notify && curView()==="signals") toast("No se pudo actualizar. Revisa tu conexión."); return; }
   var fresh = r.json.items.filter(function(i){ return !S.seen[i.id]; });
   r.json.items.forEach(function(i){ S.seen[i.id]=1; });
@@ -274,7 +284,27 @@ document.addEventListener("visibilitychange", tick);
 document.querySelectorAll("nav button").forEach(function(b){ b.onclick=function(){ show(b.getAttribute("data-v")); }; });
 $("sim").onclick = function(){ loadSignals(true); };
 $("pout").onclick = signOut; $("out").onclick = signOut;
-$("pinok").onclick = function(){ $("pinv").textContent=""; show("signals"); loadSignals(false); };
+$("pinok").onclick = async function(){
+  var a = $("pin1").value.replace(/\D/g,""), b = $("pin2").value.replace(/\D/g,""), m = $("pinmsg");
+  var weak = /^(\d)\1{5}$/.test(a) || "0123456789".indexOf(a)>-1 || "9876543210".indexOf(a)>-1;
+  if(a.length!==6){ m.innerHTML="<div class='msg warn'>El PIN debe tener 6 números.</div>"; return; }
+  if(weak){ m.innerHTML="<div class='msg warn'>Elige un PIN menos obvio: evita 123456 o números repetidos.</div>"; return; }
+  if(a!==b){ m.innerHTML="<div class='msg warn'>Los dos PIN no coinciden.</div>"; return; }
+  $("pinok").disabled=true;
+  var r = await api("POST","setpin",{body:{token:S.user.token, pin:a}});
+  $("pinok").disabled=false;
+  if(r.status===200){ S.needPin=false; $("pin1").value=""; $("pin2").value=""; m.innerHTML=""; toast("PIN guardado. Recuérdalo: lo pedimos al entrar desde otro dispositivo."); show("signals"); loadSignals(false); }
+  else if(r.status===401){ logout(CLOSED); }
+  else if(r.status===400){ m.innerHTML="<div class='msg warn'>Elige un PIN menos obvio.</div>"; }
+  else m.innerHTML="<div class='msg warn'>No se pudo guardar el PIN. Inténtalo de nuevo.</div>";
+};
+$("forgot").onclick = async function(e){
+  e.preventDefault();
+  var em = $("em").value.trim().toLowerCase(), ac = $("ac").value.replace(/\D/g,""), m = $("vmsg");
+  if(!/^\S+@\S+\.\S+$/.test(em) || ac.length<5){ m.innerHTML="<div class='msg warn'>Escribe tu correo y tu número de cuenta y vuelve a pulsar «¿Olvidaste tu PIN?».</div>"; return; }
+  var r = await api("POST","pin_forgot",{body:{email:em, account:ac}});
+  m.innerHTML = r.status===200 ? "<div class='msg ok'>Listo: Valentina recibió tu solicitud. Cuando se restablezca tu PIN, entra con tu correo y tu cuenta y podrás crear uno nuevo.</div>" : "<div class='msg warn'>No se pudo enviar la solicitud. Inténtalo de nuevo.</div>";
+};
 
 $("val").onclick = async function(){
   var em=$("em").value.trim().toLowerCase(), ac=$("ac").value.replace(/\D/g,""), m=$("vmsg");
@@ -287,11 +317,11 @@ $("val").onclick = async function(){
   if(r.status===200 && r.json && r.json.token){
     S.user = {em:em, ac:ac, token:r.json.token}; S.seen={}; S.base=false; m.innerHTML=""; applyStatus(r.json, true);
   } else if(r.status===401 && r.json && r.json.error==="pin_requerido"){
-    $("pinbox").hidden=false; $("pin").focus(); m.innerHTML="<div class='msg'>Escribe el PIN de acceso que recibiste cuando se verificó tu cuenta.</div>";
+    $("pinbox").hidden=false; $("pin").focus(); m.innerHTML="<div class='msg'>Escribe el PIN que creaste.</div>";
   } else if(r.status===401 && r.json && r.json.error==="pin_incorrecto"){
     $("pinbox").hidden=false; m.innerHTML="<div class='msg warn'>PIN incorrecto. Te quedan "+r.json.left+" intento(s).</div>";
   } else if(r.status===429){
-    $("pinbox").hidden=false; m.innerHTML="<div class='msg warn'>Demasiados intentos. Espera "+((r.json && r.json.minutes) || 15)+" minutos o pide un PIN nuevo a soporte.</div>";
+    $("pinbox").hidden=false; m.innerHTML="<div class='msg warn'>Demasiados intentos. Espera "+((r.json && r.json.minutes) || 15)+" minutos o pulsa «¿Olvidaste tu PIN?».</div>";
   } else if(r.status===409){ m.innerHTML="<div class='msg warn'>Esa cuenta ya está registrada con otro correo. Usa el correo con el que la registraste.</div>";
   } else if(r.status===0){ m.innerHTML="<div class='msg warn'>No se pudo conectar. Revisa tu internet e inténtalo de nuevo.</div>";
   } else { m.innerHTML="<div class='msg warn'>Ocurrió un error. Inténtalo de nuevo en unos minutos.</div>"; }

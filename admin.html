@@ -88,8 +88,8 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
   <section class="view" id="v-stats" hidden><div id="lst"></div></section>
   <section class="view" id="v-verify" hidden>
     <div class="card"><h2 style="font-size:1.1rem">1. Planes según el capital</h2>
-      <p class="sub">Capital mínimo para cada plan, en la misma moneda del CSV. Déjalo en 0 para no usarlo.</p>
-      <div class="row" style="gap:8px"><div style="flex:1 1 130px"><label for="t1">Scanners desde</label><input id="t1" type="number" min="0"></div><div style="flex:1 1 130px"><label for="t2">GoldMoney desde</label><input id="t2" type="number" min="0"></div></div>
+      <p class="sub">En la misma moneda del CSV. Con menos del mínimo la cuenta no obtiene acceso y la app le avisa cuánto necesita. Scanners y GoldMoney: déjalos en 0 para no usarlos.</p>
+      <div class="row" style="gap:8px"><div style="flex:1 1 130px"><label for="t0">Mínimo para acceder</label><input id="t0" type="number" min="0"></div><div style="flex:1 1 130px"><label for="t1">Scanners desde</label><input id="t1" type="number" min="0"></div><div style="flex:1 1 130px"><label for="t2">GoldMoney desde</label><input id="t2" type="number" min="0"></div></div>
       <div class="acts"><button id="savecfg">Guardar</button></div><div class="sub" id="cfginfo" style="margin-top:8px"></div></div>
     <div class="card"><h2 style="font-size:1.1rem">2. Subir el CSV del broker</h2>
       <p class="sub">Las cuentas pendientes que aparezcan en el archivo se aprueban solas, con el plan que corresponda a su capital. Sube el archivo completo cada vez que lo descargues.</p>
@@ -236,10 +236,10 @@ $("csv").onchange = function(){ var f=this.files[0]; if(!f) return; var rd=new F
 async function loadCfg(){
   var r = await api("GET","admin_config");
   if(r.status!==200){ $("cfginfo").innerHTML = "<span style='color:var(--bad)'>No se pudo leer la configuración ("+esc(errTxt(r))+"). Revisa que existan las colecciones Broker y Config en el CMS de Wix.</span>"; return; }
-  $("t1").value = r.json.tiers.scanners||""; $("t2").value = r.json.tiers.goldmoney||"";
+  $("t0").value = r.json.tiers.min; $("t1").value = r.json.tiers.scanners||""; $("t2").value = r.json.tiers.goldmoney||"";
   $("cfginfo").textContent = "Cuentas del broker en la base: "+r.json.brokerRows+(r.json.lastImport ? ". Última importación: "+new Date(r.json.lastImport).toLocaleString() : ".");
 }
-$("savecfg").onclick = async function(){ var r = await api("POST","admin_config_save",{body:{scanners:$("t1").value, goldmoney:$("t2").value}});
+$("savecfg").onclick = async function(){ var r = await api("POST","admin_config_save",{body:{min:$("t0").value, scanners:$("t1").value, goldmoney:$("t2").value}});
   if(r.status===200){ toast("Planes guardados"); loadCfg(); } else $("cfginfo").innerHTML = "<span style='color:var(--bad)'>No se pudo guardar ("+esc(errTxt(r))+"). Revisa que exista la colección Config en el CMS de Wix.</span>"; };
 $("imp").onclick = async function(){
   var ic=+$("mc").value, ie=$("me").value===""?-1:+$("me").value, ik=$("mk").value===""?-1:+$("mk").value, m=$("impmsg");
@@ -258,8 +258,8 @@ $("imp").onclick = async function(){
   var v = await api("POST","admin_rematch",{body:{batch:batch}}); $("imp").disabled=false;
   if(v.status!==200){ m.innerHTML="<div class='msg bad'>Se importó el archivo, pero falló la verificación ("+esc(errTxt(v))+"). Vuelve a pulsar Importar.</div>"; return; }
   var x = v.json;
-  m.innerHTML = "<div class='msg ok'><b>Listo.</b><br>Importadas: "+ins+" nuevas y "+upd+" actualizadas.<br>Cuentas aprobadas automáticamente: <b>"+x.approved+"</b><br>Pendientes que siguen sin aparecer en el CSV: "+x.stillPending+"<br>Cuentas que subieron de plan: "+x.upgraded+"<br>Cuentas de la lista anterior que ya no están: "+x.removed+
-    (x.missing.length ? "<br>Aprobadas que ya no aparecen en el CSV (revísalas): "+x.missing.map(esc).join(", ") : "")+"</div>";
+  m.innerHTML = "<div class='msg ok'><b>Listo.</b><br>Importadas: "+ins+" nuevas y "+upd+" actualizadas.<br>Cuentas aprobadas automáticamente: <b>"+x.approved+"</b><br>Pendientes que siguen sin aparecer en el CSV: "+x.stillPending+"<br>Pendientes por saldo menor al mínimo: "+x.lowBalance+"<br>Cuentas que subieron de plan: "+x.upgraded+"<br>Cuentas de la lista anterior que ya no están: "+x.removed+
+    (x.low.length ? "<br>Aprobadas con saldo bajo el mínimo (revísalas): "+x.low.map(esc).join(", ") : "")+(x.missing.length ? "<br>Aprobadas que ya no aparecen en el CSV (revísalas): "+x.missing.map(esc).join(", ") : "")+"</div>";
   loadCfg(); reload();
 };
 

@@ -41,6 +41,8 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
 #toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,90px);background:var(--ink2);border:1px solid var(--g);padding:10px 16px;border-radius:12px;transition:transform .3s;z-index:20}
 #toast.on{transform:translate(-50%,0)}
 .view[hidden]{display:none}
+.bal{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--ink)}
+.bal b{font:700 1.25rem Georgia,serif}
 </style>
 </head>
 <body>
@@ -129,6 +131,8 @@ function esc(t){ var d=document.createElement("div"); d.textContent = t == null 
 function ago(ts){ if(!ts) return ""; var m = Math.round((Date.now()-new Date(ts).getTime())/6e4); return m<1?"ahora":m<60?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":"hace "+Math.round(m/1440)+" d"; }
 function left(ts){ var m = Math.round((ts-Date.now())/6e4); return m<=0 ? "vencido" : m<60 ? "en "+m+" min" : "en "+Math.floor(m/60)+" h "+(m%60)+" min"; }
 function errTxt(r){ return "error " + r.status + ((r.json && r.json.detail) ? ": " + r.json.detail : ""); }
+var MINBAL = 0;
+function hitsTxt(s){ var k = Object.keys(s.hits||{}); return k.length ? "<br>Resultados: "+k.map(function(x){ return x.toUpperCase()+" a las "+new Date(s.hits[x]).toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"}); }).join(" &middot; ") : ""; }
 var ST = {pending:"Pendiente", approved:"Aprobada", rejected:"Rechazada", revoked:"Revocada"};
 
 function accountCard(a){
@@ -140,6 +144,7 @@ function accountCard(a){
   acts += "<button class='gh' data-a='remove'>Eliminar</button>";
   d.innerHTML = "<div class='row'><b>"+esc(a.email)+"</b><span class='pill "+a.status+"'>"+ST[a.status]+"</span></div>"+
     "<div class='sub'>Cuenta <b style='color:var(--paper)'>"+esc(a.account)+"</b> &middot; origen: "+esc(a.source||"app")+" &middot; "+ago(a.createdAt)+(a.note?" &middot; nota: "+esc(a.note):"")+(a.pinReq?" &middot; <b style='color:var(--warn)'>pidió restablecer su PIN</b>":"")+(a.low?" &middot; <b style='color:var(--warn)'>saldo bajo: "+esc(a.low.balance)+" USD, vence "+left(a.low.since+864e5)+(a.low.ack?" (dice que ya recargó)":"")+"</b>":"")+"</div>"+
+    "<div class='bal'><span class='sub'>Balance</span>"+(a.balance==null ? "<span class='sub'>sin dato en el último CSV</span>" : "<b style='color:"+(a.balance<MINBAL?"var(--bad)":"var(--g)")+"'>"+Number(a.balance).toLocaleString("es",{minimumFractionDigits:2,maximumFractionDigits:2})+" USD</b><span class='sub'>actualizado "+ago(a.balanceAt)+"</span>")+"</div>"+
     "<div class='row' style='gap:8px'><div style='flex:1 1 140px'><label>Plan</label><select class='tier'><option value='free'>Señales GRATIS</option><option value='scanners'>Scanners</option><option value='goldmoney'>GoldMoney</option></select></div>"+
     "<div style='flex:2 1 180px'><label>Nota (opcional)</label><input class='note' maxlength='200'></div></div><div class='acts'>"+acts+"</div>";
   d.querySelector(".tier").value = a.tier || "free";
@@ -162,6 +167,7 @@ async function loadPending(){
   var r = await api("GET","admin_list",{q:{status:"pending"}});
   if(r.status===403){ return logout("Clave incorrecta o sin permiso."); }
   if(r.status!==200) return;
+  MINBAL = r.json.min||0;
   var r2 = await api("GET","admin_list",{q:{pinreq:"1"}}), r3 = await api("GET","admin_list",{q:{lowonly:"1"}});
   var rq = (r2.status===200 && r2.json.items) || [], lw = (r3.status===200 && r3.json.items) || [], pend = r.json.items, n = pend.length + rq.length + lw.length;
   $("cp").hidden = !n; $("cp").textContent = n; document.title = (n ? "("+n+") " : "") + "GratisFX Admin";
@@ -177,7 +183,7 @@ async function loadPending(){
 }
 async function loadAccounts(){
   var r = await api("GET","admin_list",{q:{status:$("fs").value, q:$("q").value}});
-  if(r.status===200) fill($("la"), r.json.items, "No hay cuentas con ese filtro.");
+  if(r.status===200){ MINBAL = r.json.min||0; fill($("la"), r.json.items, "No hay cuentas con ese filtro."); }
 }
 async function loadSignals(){
   var r = await api("GET","admin_signals"); if(r.status!==200) return;
@@ -185,7 +191,7 @@ async function loadSignals(){
   if(!r.json.items.length){ box.innerHTML = "<div class='card sub'>Aún no hay señales.</div>"; return; }
   r.json.items.forEach(function(s){
     var d = document.createElement("div"); d.className = "card";
-    d.innerHTML = "<div class='row'><b>"+esc(s.asset)+" &middot; "+esc(s.side)+(s.tag?" &middot; Señal "+esc(s.tag):"")+(s.kind==="prealert"?" &middot; pre-alerta":"")+"</b><span class='sub'>"+ago(s.ts)+" &middot; "+esc(s.source)+"</span></div><div class='sub'>Entrada "+esc(s.entry)+" &middot; SL "+esc(s.sl)+" &middot; TP1 "+esc(s.tp1)+" &middot; TP2 "+esc(s.tp2)+(s.tp3?" &middot; TP3 "+esc(s.tp3):"")+"</div><div class='acts'><button class='gh'>Eliminar</button></div>";
+    d.innerHTML = "<div class='row'><b>"+esc(s.asset)+" &middot; "+esc(s.side)+(s.tag?" &middot; Señal "+esc(s.tag):"")+(s.kind==="prealert"?" &middot; pre-alerta":"")+"</b><span class='sub'>"+ago(s.ts)+" &middot; "+esc(s.source)+"</span></div><div class='sub'>Entrada "+esc(s.entry)+" &middot; SL "+esc(s.sl)+" &middot; TP1 "+esc(s.tp1)+" &middot; TP2 "+esc(s.tp2)+(s.tp3?" &middot; TP3 "+esc(s.tp3):"")+hitsTxt(s)+"</div><div class='acts'><button class='gh'>Eliminar</button></div>";
     d.querySelector("button").onclick = async function(){ if(!confirm("¿Eliminar esta señal?")) return; await api("POST","admin_remove",{body:{kind:"signal", id:s.id}}); toast("Señal eliminada"); loadSignals(); };
     box.appendChild(d); });
 }
@@ -290,12 +296,12 @@ function inboxCard(i){
   var d = document.createElement("div"); d.className = "card"; var p = i.parsed||{}, open = (i.state==="review"||i.state==="error");
   d.innerHTML = "<div class='row'><b>"+esc(i.source)+"</b><span class='pill "+(i.state==="published"?"approved":i.state==="review"?"pending":"rejected")+"'>"+STL[i.state]+"</span></div><div class='sub'>"+ago(i.ts)+(i.reason?" &middot; "+esc(i.reason):"")+"</div>"+
     "<details style='border:0;padding:6px 0'><summary class='sub'>Ver mensaje original</summary><pre style='white-space:pre-wrap;word-break:break-word;font-size:.8rem;color:var(--mute)'>"+esc(i.raw)+"</pre></details>"+
-    (open ? "<div class='row' style='gap:8px'><div style='flex:1 1 100px'><label>Activo</label><input class='f-a'></div><div style='flex:1 1 100px'><label>Operación</label><select class='f-s'><option value='buy'>Compra</option><option value='sell'>Venta</option></select></div><div style='flex:1 1 100px'><label>Tipo</label><select class='f-k'><option value='signal'>Señal</option><option value='prealert'>Pre-alerta</option></select></div><div style='flex:1 1 60px'><label>Etiqueta</label><input class='f-tag' maxlength='3'></div></div><div class='row' style='gap:8px'>"+
+    (open ? "<div class='row' style='gap:8px'><div style='flex:1 1 100px'><label>Activo</label><input class='f-a'></div><div style='flex:1 1 100px'><label>Operación</label><select class='f-s'><option value=''>—</option><option value='buy'>Compra</option><option value='sell'>Venta</option></select></div><div style='flex:1 1 100px'><label>Tipo</label><select class='f-k'><option value='signal'>Señal</option><option value='prealert'>Pre-alerta</option><option value='hit'>Resultado (TP/SL)</option></select></div><div style='flex:1 1 60px'><label>Etiqueta</label><input class='f-tag' maxlength='3'></div><div style='flex:1 1 90px'><label>Resultado</label><select class='f-h'><option value=''>—</option><option value='tp1'>TP 1</option><option value='tp2'>TP 2</option><option value='tp3'>TP 3</option><option value='sl'>Stop loss</option></select></div></div><div class='row' style='gap:8px'>"+
       "<div style='flex:1 1 80px'><label>Entrada</label><input class='f-entry'></div><div style='flex:1 1 80px'><label>Stop loss</label><input class='f-sl'></div><div style='flex:1 1 80px'><label>TP 1</label><input class='f-tp1'></div><div style='flex:1 1 80px'><label>TP 2</label><input class='f-tp2'></div><div style='flex:1 1 80px'><label>TP 3</label><input class='f-tp3'></div></div><div class='acts'><button class='pub'>Publicar</button><button class='no dis'>Descartar</button></div>" : "");
   if(open){
     var g = function(c){ return d.querySelector(c); };
-    g(".f-a").value = p.asset||""; g(".f-s").value = /^(sell|venta|short)/i.test(p.side||"") ? "sell" : "buy"; g(".f-entry").value = p.entry||""; g(".f-sl").value = p.sl||""; g(".f-tp1").value = p.tp1||""; g(".f-tp2").value = p.tp2||""; g(".f-tp3").value = p.tp3||""; g(".f-k").value = p.kind==="prealert" ? "prealert" : "signal"; g(".f-tag").value = p.tag||"";
-    g(".pub").onclick = async function(){ var f = {asset:g(".f-a").value, side:g(".f-s").value, entry:g(".f-entry").value, sl:g(".f-sl").value, tp1:g(".f-tp1").value, tp2:g(".f-tp2").value, tp3:g(".f-tp3").value, kind:g(".f-k").value, tag:g(".f-tag").value};
+    g(".f-a").value = p.asset||""; g(".f-s").value = /^(sell|venta|short)/i.test(p.side||"") ? "sell" : /^(buy|compra|long)/i.test(p.side||"") ? "buy" : ""; g(".f-entry").value = p.entry||""; g(".f-sl").value = p.sl||""; g(".f-tp1").value = p.tp1||""; g(".f-tp2").value = p.tp2||""; g(".f-tp3").value = p.tp3||""; g(".f-k").value = p.kind==="prealert" ? "prealert" : p.kind==="hit" ? "hit" : "signal"; g(".f-h").value = p.hit||""; g(".f-tag").value = p.tag||"";
+    g(".pub").onclick = async function(){ var f = {asset:g(".f-a").value, side:g(".f-s").value, entry:g(".f-entry").value, sl:g(".f-sl").value, tp1:g(".f-tp1").value, tp2:g(".f-tp2").value, tp3:g(".f-tp3").value, kind:g(".f-k").value, tag:g(".f-tag").value, hit:g(".f-h").value};
       if(!f.asset.trim()){ toast("Falta el activo."); return; } if(!confirm("¿Publicar "+f.asset.toUpperCase()+" a los usuarios con acceso?")) return;
       var r = await api("POST","admin_inbox_publish",{body:{id:i.id, fields:f}}); toast(r.status===200?"Señal publicada":"No se pudo publicar"); loadInbox(); };
     g(".dis").onclick = async function(){ await api("POST","admin_inbox_discard",{body:{id:i.id}}); loadInbox(); };

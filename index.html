@@ -19,7 +19,7 @@ header .wrap{display:flex;justify-content:space-between;align-items:center}
 .brand{font:700 1.25rem var(--serif)}
 .g{background:linear-gradient(90deg,var(--g),var(--t));-webkit-background-clip:text;background-clip:text;color:transparent}
 .demo{font-size:.72rem;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
-.view{padding:12px 0 20px}.view[hidden]{display:none}
+.view{padding:12px 0 20px}[hidden]{display:none!important}
 h2{font-size:1.5rem;margin-bottom:6px}
 .sub{color:var(--mute)}
 .card{background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
@@ -72,6 +72,7 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 <body>
 <div id="toast" role="status" aria-live="polite"></div>
 <header><div class="wrap"><span class="brand"><span class="g">GratisFX</span></span><span class="demo">Piloto</span></div></header>
+<div id="lowbar" class="wrap" hidden><div class="card" style="border-color:#f3c85b"><b>Un recordatorio amable</b><p class="sub" id="lowtxt" style="margin-top:4px"></p><button class="btn ghost sm" id="lowack" style="margin-top:10px">Ya recargué mi cuenta</button></div></div>
 <main class="wrap">
 
 <section class="view" id="v-login">
@@ -222,6 +223,18 @@ function notifyOne(g){
 }
 
 /* ---- pantallas ---- */
+function renderLow(){
+  var bar = $("lowbar"), l = S.low, v = curView();
+  if(!l || S.status!=="approved" || (v!=="signals" && v!=="prefs" && v!=="acct")){ bar.hidden = true; return; }
+  var ms = l.until - Date.now(), h = Math.max(0, Math.floor(ms/3.6e6)), m = Math.max(0, Math.floor(ms%3.6e6/6e4));
+  var when = new Date(l.until).toLocaleString("es", {weekday:"long", hour:"2-digit", minute:"2-digit"});
+  $("lowtxt").textContent = l.ack
+    ? "Gracias por avisarnos. Revisaremos el saldo de tu cuenta en la próxima actualización de nuestro listado y mantendremos tu acceso mientras tanto."
+    : "Hola, notamos que el saldo de tu cuenta ("+l.balance+" USD) está por debajo del mínimo de "+l.min+" USD. Tienes hasta el "+when+" (te quedan "+h+" h "+m+" min) para recargarla y seguir disfrutando de las señales. Pasado ese plazo pausaremos tu acceso, y volverás a entrar automáticamente cuando tu saldo esté al día.";
+  $("lowack").hidden = !!l.ack; bar.hidden = false;
+}
+$("lowack").onclick = async function(){ var r = await api("POST","recharged",{body:{token:S.user.token}}); if(r.status===200 && S.low){ S.low.ack = true; renderLow(); toast("Gracias, lo revisaremos."); } };
+setInterval(renderLow, 60000);
 function curView(){ return VIEWS.filter(function(x){ return !$("v-"+x).hidden; })[0]; }
 function show(v){
   VIEWS.forEach(function(x){ $("v-"+x).hidden = (x!==v); });
@@ -233,9 +246,11 @@ function show(v){
     var T = { pending:["Valentina está verificando tu cuenta","Esto puede tardar un poco. Esta pantalla se actualiza sola y entrarás en cuanto se verifique."],
               rejected:["Valentina no encontró tu cuenta en nuestro perfil","Te enviará las indicaciones y el documento para trasladarla. Cuando lo hagas, esta pantalla se actualizará sola."],
               revoked:["Tu acceso está suspendido","Contacta con soporte para más información."] }[S.status] || ["Revisando tu cuenta",""];
+    if(S.status==="revoked" && S.reason==="retirada_saldo") T = ["Pausamos tu acceso por ahora","El saldo de tu cuenta quedó por debajo del mínimo de "+S.min+" USD. Cuando la recargues, volverás a entrar automáticamente en cuanto actualicemos nuestro listado."];
     if(S.status==="pending" && S.reason==="saldo_bajo") T = ["Necesitas un saldo mínimo","Debes tener mínimo "+S.min+" USD en tu cuenta para acceder. Cuando tu saldo se actualice en nuestro listado, esta pantalla cambiará sola y entrarás."];
     $("pt").textContent = T[0]; $("pp").textContent = T[1]; $("pac").textContent = "••••" + S.user.ac.slice(-3);
   }
+  renderLow();
   window.scrollTo(0,0);
 }
 function go(){
@@ -245,7 +260,7 @@ function go(){
   else show("pending");
 }
 function logout(msg){
-  S.user=null; S.status=""; S.needPin=false; S.sigs=[]; S.seen={}; S.base=false; save(); go();
+  S.user=null; S.status=""; S.needPin=false; S.low=null; S.sigs=[]; S.seen={}; S.base=false; save(); go();
   $("pin").value=""; $("pinbox").hidden=true; $("vmsg").innerHTML = msg ? "<div class='msg warn'>"+msg+"</div>" : "";
 }
 function signOut(){ var t = S.user && S.user.token; if(t) api("POST","logout",{body:{token:t}}); logout(); }
@@ -255,7 +270,7 @@ var CLOSED = "Tu sesión se cerró: entraste desde otro dispositivo o tu acceso 
 function applyStatus(j, withPrefs){
   S.status = j.status; S.tier = j.tier || "free";
   if(withPrefs && j.prefs && Object.keys(j.prefs).length) S.p = Object.assign(defPrefs(), j.prefs);
-  S.needPin = !!j.needPin; S.reason = j.reason || ""; S.min = j.min || 0; save();
+  S.needPin = !!j.needPin; S.reason = j.reason || ""; S.min = j.min || 0; S.low = j.low || null; save();
   if(S.status==="approved" && S.needPin){ show("pin"); return; }
   go();
   if(S.status==="approved") loadSignals(false);
@@ -269,11 +284,11 @@ async function loadSignals(notify){
   if(!S.user) return;
   var r = await api("GET","signals",{q:{token:S.user.token, limit:40}});
   if(r.status===401){ logout(CLOSED); return; }
-  if(r.status===403){ if(r.json && r.json.needPin){ S.status="approved"; S.needPin=true; save(); go(); return; } S.status = (r.json && r.json.status) || "revoked"; save(); go(); return; }
+  if(r.status===403){ if(r.json && r.json.needPin){ S.status="approved"; S.needPin=true; save(); go(); return; } S.status = (r.json && r.json.status) || "revoked"; S.reason = (r.json && r.json.reason) || ""; S.min = (r.json && r.json.min) || S.min; S.low = null; save(); go(); return; }
   if(r.status!==200 || !r.json || !r.json.items){ if(notify && curView()==="signals") toast("No se pudo actualizar. Revisa tu conexión."); return; }
   var fresh = r.json.items.filter(function(i){ return !S.seen[i.id]; });
   r.json.items.forEach(function(i){ S.seen[i.id]=1; });
-  S.sigs = r.json.items; save();
+  S.sigs = r.json.items; S.low = r.json.low || null; save(); renderLow();
   if(notify && S.base) fresh.slice().reverse().forEach(notifyOne);
   S.base = true;
   if(curView()==="signals") renderFeed();

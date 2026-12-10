@@ -69,6 +69,7 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 .lv span{padding:6px 4px;border-radius:8px}
 .lv em{display:block;font-style:normal;font-size:.68rem;opacity:.9}
 .lv .hit-tp{background:rgba(59,226,122,.2);outline:1px solid var(--g);color:var(--g2)}
+.lv .hit-be{background:rgba(243,200,91,.18);outline:1px solid #f3c85b;color:#ffe7a3}
 .lv .hit-sl{background:rgba(255,122,107,.2);outline:1px solid var(--sell);color:#ffb3a9}
 .small{font-size:.76rem;color:var(--mute);margin-top:18px}
 @media (prefers-reduced-motion:reduce){#toast,.sw::after{transition:none}}
@@ -132,7 +133,12 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
     <div class="tg"><span>Avisarme en este dispositivo</span><button class="sw" id="push" aria-pressed="false" aria-label="Notificaciones"></button></div>
     <div class="tg"><span>Sonido</span><button class="sw" id="snd" aria-pressed="true" aria-label="Sonido"></button></div>
     <div class="tg"><span>No molestar</span><button class="sw" id="dnd" aria-pressed="false" aria-label="No molestar"></button></div>
-    <div class="row" id="dndt" style="gap:10px;margin-top:6px" hidden><input type="time" id="d1" value="22:00" aria-label="Desde"><input type="time" id="d2" value="07:00" aria-label="Hasta"></div>
+    <div id="dndt" hidden>
+      <p class="sub" style="margin:8px 0 4px">No te avisaremos en estas franjas (puedes usar hasta tres; deja vacía la que no necesites):</p>
+      <div class="row" style="gap:8px;margin-top:6px"><span class="sub" style="flex:0 0 62px">Franja 1</span><input type="time" id="d1" aria-label="Franja 1 desde"><input type="time" id="d2" aria-label="Franja 1 hasta"></div>
+      <div class="row" style="gap:8px;margin-top:6px"><span class="sub" style="flex:0 0 62px">Franja 2</span><input type="time" id="d3" aria-label="Franja 2 desde"><input type="time" id="d4" aria-label="Franja 2 hasta"></div>
+      <div class="row" style="gap:8px;margin-top:6px"><span class="sub" style="flex:0 0 62px">Franja 3</span><input type="time" id="d5" aria-label="Franja 3 desde"><input type="time" id="d6" aria-label="Franja 3 hasta"></div>
+    </div>
   </div>
 </section>
 
@@ -157,16 +163,16 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 <script>
 var API = "https://www.moneymentors.pro/_functions/gfx";   /* dirección base de la API (paso 2) */
 var MK = {gold:"Oro", fx:"Divisas", idx:"Bolsa", crypto:"Crypto"};
-var AS = [{s:"XAUUSD",m:"gold"},{s:"EURUSD",m:"fx"},{s:"GBPUSD",m:"fx"},{s:"USDJPY",m:"fx"},{s:"AUDUSD",m:"fx"},{s:"NAS100",m:"idx"},{s:"US30",m:"idx"},{s:"BTCUSD",m:"crypto"},{s:"ETHUSD",m:"crypto"}];
+var AS = [{s:"XAUUSD",m:"gold"},{s:"EURUSD",m:"fx"},{s:"GBPUSD",m:"fx"},{s:"USDJPY",m:"fx"},{s:"AUDUSD",m:"fx"},{s:"GBPJPY",m:"fx"},{s:"EURJPY",m:"fx"},{s:"NZDCAD",m:"fx"},{s:"GBPCAD",m:"fx"},{s:"AUDCAD",m:"fx"},{s:"GBPCHF",m:"fx"},{s:"EURGBP",m:"fx"},{s:"EURCHF",m:"fx"},{s:"EURCAD",m:"fx"},{s:"EURAUD",m:"fx"},{s:"EURNZD",m:"fx"},{s:"GBPAUD",m:"fx"},{s:"GBPNZD",m:"fx"},{s:"AUDJPY",m:"fx"},{s:"AUDCHF",m:"fx"},{s:"AUDNZD",m:"fx"},{s:"NZDJPY",m:"fx"},{s:"NZDCHF",m:"fx"},{s:"CADJPY",m:"fx"},{s:"CADCHF",m:"fx"},{s:"CHFJPY",m:"fx"},{s:"NZDUSD",m:"fx"},{s:"USDCAD",m:"fx"},{s:"USDCHF",m:"fx"},{s:"NAS100",m:"idx"},{s:"US30",m:"idx"},{s:"SPX500",m:"idx"},{s:"BTCUSD",m:"crypto"},{s:"ETHUSD",m:"crypto"}];
 var TIER = {free:"Señales GRATIS", scanners:"Scanners", goldmoney:"GoldMoney"};
 var VIEWS = ["login","pin","pending","signals","prefs","acct"];
 var $ = function(i){ return document.getElementById(i); };
-function defPrefs(){ return {off:{}, side:"both", push:false, snd:true, dnd:false, d1:"22:00", d2:"07:00"}; }
+function defPrefs(){ return {off:{}, side:"both", push:false, snd:true, dnd:false, d1:"22:00", d2:"07:00", d3:"", d4:"", d5:"", d6:""}; }
 var S = { user:null, status:"", tier:"free", sigs:[], seen:{}, base:false, p:defPrefs() };
 var filt = "all";
 
 function save(){ try{ localStorage.setItem("gfx_app2", JSON.stringify({user:S.user,status:S.status,tier:S.tier,p:S.p,sigs:S.sigs})); }catch(e){} }
-function load(){ try{ var x = JSON.parse(localStorage.getItem("gfx_app2")||"null"); if(x){ S.user=x.user; S.status=x.status||""; S.tier=x.tier||"free"; S.p=x.p||defPrefs(); S.sigs=x.sigs||[]; } }catch(e){} }
+function load(){ try{ var x = JSON.parse(localStorage.getItem("gfx_app2")||"null"); if(x){ S.user=x.user; S.status=x.status||""; S.tier=x.tier||"free"; S.p=Object.assign(defPrefs(), x.p||{}); S.sigs=x.sigs||[]; } }catch(e){} }
 function savePrefs(){ save(); clearTimeout(savePrefs.h); savePrefs.h = setTimeout(function(){ if(S.user) api("POST","prefs",{body:{token:S.user.token, prefs:S.p}}); }, 600); }
 
 async function api(method, route, o){
@@ -185,15 +191,17 @@ function ago(ts){ var m = Math.round((Date.now()-ts)/6e4); return m<1?"ahora":m<
 
 function hhmm(ts){ return new Date(ts).toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"}); }
 function whenTxt(ts){ return "Hora local: " + new Date(ts).toLocaleString("es",{weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) + " &middot; " + ago(ts); }
-function lvBox(label, val, hit, sl){
-  return "<span class='"+(hit ? (sl ? "hit-sl" : "hit-tp") : "")+"'>"+label+"<b>"+val+"</b>"+(hit ? "<em>"+(sl ? "Tocó el SL " : "Alcanzado ")+hhmm(hit)+"</em>" : "")+"</span>";
+function lvBox(label, val, hit, type){
+  var cls = hit ? " hit-" + type : "", txt = {tp:"Alcanzado ", sl:"Tocó el SL ", be:"Cerró en BE "}[type] || "";
+  return "<span class='"+cls.trim()+"'>"+label+"<b>"+val+"</b>"+(hit ? "<em>"+txt+hhmm(hit)+"</em>" : "")+"</span>";
 }
+function tagTxt(t){ return t ? " &middot; " + (t.length>1 ? t.charAt(0)+t.slice(1).toLowerCase() : "Señal "+t) : ""; }
 function sigCard(g){
   var pill = g.side ? "<span class='pill "+(g.side==="Compra"?"buy":"sell")+"'>"+g.side+"</span>" : "<span class='pill pre'>Pre-alerta</span>";
-  var head = "<div class='top'><span><b class='s'>"+g.s+"</b><span class='tag'>"+(MK[g.m]||"")+(g.tag?" &middot; Señal "+g.tag:"")+"</span></span>"+pill+"</div>";
+  var head = "<div class='top'><span><b class='s'>"+g.s+"</b><span class='tag'>"+(MK[g.m]||"")+tagTxt(g.tag)+"</span></span>"+pill+"</div>";
   if(g.kind==="prealert") return "<div class='card sig pre'>"+head+"<div class='sub' style='margin-top:8px'><b style='color:var(--paper)'>Prepárate:</b> se está formando una señal en "+g.s+". En breve recibirás la señal con sus niveles.</div><div class='when'>"+whenTxt(g.ts)+"</div></div>";
-  var h = g.hits || {}, boxes = [lvBox("Entrada",g.e), lvBox("Stop loss",g.sl,h.sl,true), lvBox("TP 1",g.t1,h.tp1), lvBox("TP 2",g.t2,h.tp2)];
-  if(g.t3) boxes.push(lvBox("TP 3",g.t3,h.tp3));
+  var h = g.hits || {}, boxes = [lvBox("Entrada",g.e,h.be,"be"), lvBox("Stop loss",g.sl,h.sl,"sl"), lvBox("TP 1",g.t1,h.tp1,"tp"), lvBox("TP 2",g.t2,h.tp2,"tp")];
+  if(g.t3) boxes.push(lvBox("TP 3",g.t3,h.tp3,"tp"));
   return "<div class='card sig'>"+head+"<div class='lv' style='grid-template-columns:repeat("+boxes.length+",1fr)'>"+boxes.join("")+"</div><div class='when'>"+whenTxt(g.ts)+"</div></div>";
 }
 function renderFeed(){
@@ -222,10 +230,14 @@ function renderPrefs(){
   [["both","Compra y venta"],["buy","Solo compra"],["sell","Solo venta"]].forEach(function(o){ var b=document.createElement("button"); b.textContent=o[1]; b.setAttribute("aria-pressed", S.p.side===o[0]);
     b.onclick=function(){ S.p.side=o[0]; savePrefs(); renderPrefs(); }; $("side").appendChild(b); });
   sw("push", S.p.push && window.Notification && Notification.permission==="granted"); sw("snd", S.p.snd); sw("dnd", S.p.dnd);
-  $("dndt").hidden = !S.p.dnd; $("d1").value=S.p.d1; $("d2").value=S.p.d2;
+  $("dndt").hidden = !S.p.dnd; ["d1","d2","d3","d4","d5","d6"].forEach(function(k){ $(k).value = S.p[k]||""; });
 }
 function toast(t){ var e=$("toast"); e.textContent=t; e.className="on"; clearTimeout(toast.h); toast.h=setTimeout(function(){ e.className=""; }, 3500); }
-function quiet(){ if(!S.p.dnd) return false; var n=new Date(), m=n.getHours()*60+n.getMinutes(), f=function(v){var p=v.split(":");return +p[0]*60+ +p[1];}, a=f(S.p.d1), b=f(S.p.d2); return a<=b ? (m>=a&&m<b) : (m>=a||m<b); }
+function quiet(){
+  if(!S.p.dnd) return false;
+  var n = new Date(), m = n.getHours()*60+n.getMinutes(), f = function(v){ if(!v) return -1; var p = v.split(":"); return +p[0]*60 + +p[1]; };
+  return [["d1","d2"],["d3","d4"],["d5","d6"]].some(function(k){ var a = f(S.p[k[0]]), b = f(S.p[k[1]]); if(a<0 || b<0) return false; return a<=b ? (m>=a && m<b) : (m>=a || m<b); });
+}
 function beep(){ try{ var c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=.08; o.start(); o.stop(c.currentTime+.18); }catch(e){} }
 function notifyOne(g){
   if(!wants(g) || quiet()) return;
@@ -235,7 +247,8 @@ function notifyOne(g){
 }
 function notifyHit(g, k){
   if(!wants(g) || quiet()) return;
-  var t = g.s + (g.tag ? " Señal "+g.tag : "") + ": " + (k==="sl" ? "tocó el stop loss" : ({tp1:"TP 1",tp2:"TP 2",tp3:"TP 3"})[k] + " alcanzado");
+  var nm = g.tag ? (g.tag.length>1 ? g.tag.charAt(0)+g.tag.slice(1).toLowerCase() : "Señal "+g.tag) : "";
+  var t = g.s + (nm ? " "+nm : "") + ": " + (k==="sl" ? "tocó el stop loss" : k==="be" ? "volvió a la entrada y cerró en Break Even" : ({tp1:"TP 1",tp2:"TP 2",tp3:"TP 3"})[k] + " alcanzado");
   toast(t); if(S.p.snd) beep();
   if(S.p.push && window.Notification && Notification.permission==="granted"){ try{ new Notification("Resultado de señal", {body:t}); }catch(e){} }
 }
@@ -369,7 +382,7 @@ $("push").onclick = function(){
 };
 $("snd").onclick = function(){ S.p.snd=!S.p.snd; savePrefs(); renderPrefs(); };
 $("dnd").onclick = function(){ S.p.dnd=!S.p.dnd; savePrefs(); renderPrefs(); };
-$("d1").onchange = function(){ S.p.d1=this.value; savePrefs(); }; $("d2").onchange = function(){ S.p.d2=this.value; savePrefs(); };
+["d1","d2","d3","d4","d5","d6"].forEach(function(k){ $(k).onchange = function(){ S.p[k]=this.value; savePrefs(); }; });
 
 async function boot(){
   load(); go();

@@ -92,7 +92,7 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
       <div class="row" style="gap:8px"><div style="flex:1 1 130px"><label for="t0">Mínimo para acceder</label><input id="t0" type="number" min="0"></div><div style="flex:1 1 130px"><label for="t1">Scanners desde</label><input id="t1" type="number" min="0"></div><div style="flex:1 1 130px"><label for="t2">GoldMoney desde</label><input id="t2" type="number" min="0"></div></div>
       <div class="acts"><button id="savecfg">Guardar</button></div><div class="sub" id="cfginfo" style="margin-top:8px"></div></div>
     <div class="card"><h2 style="font-size:1.1rem">2. Subir el CSV del broker</h2>
-      <p class="sub">Las cuentas pendientes que aparezcan en el archivo se aprueban solas, con el plan que corresponda a su capital. Sube el archivo completo cada vez que lo descargues.</p>
+      <p class="sub">Se usa la columna del <b>balance actual</b> de la cuenta (por ejemplo «Balance, USD»), no la del depósito inicial. Las cuentas pendientes que aparezcan en el archivo se aprueban solas, con el plan que corresponda a su saldo. Sube el archivo completo cada vez que lo descargues.</p>
       <input type="file" id="csv" accept=".csv,text/csv,.txt">
       <div id="map" hidden>
         <div class="row" style="gap:8px"><div style="flex:1 1 150px"><label for="mc">Columna de la cuenta</label><select id="mc"></select></div><div style="flex:1 1 150px"><label for="me">Columna del correo</label><select id="me"></select></div><div style="flex:1 1 150px"><label for="mk">Columna del capital</label><select id="mk"></select></div></div>
@@ -127,6 +127,7 @@ async function api(method, route, o){
 function toast(t){ var e=$("toast"); e.textContent=t; e.className="on"; clearTimeout(toast.h); toast.h=setTimeout(function(){ e.className=""; }, 3000); }
 function esc(t){ var d=document.createElement("div"); d.textContent = t == null ? "" : t; return d.innerHTML; }
 function ago(ts){ if(!ts) return ""; var m = Math.round((Date.now()-new Date(ts).getTime())/6e4); return m<1?"ahora":m<60?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":"hace "+Math.round(m/1440)+" d"; }
+function left(ts){ var m = Math.round((ts-Date.now())/6e4); return m<=0 ? "vencido" : m<60 ? "en "+m+" min" : "en "+Math.floor(m/60)+" h "+(m%60)+" min"; }
 function errTxt(r){ return "error " + r.status + ((r.json && r.json.detail) ? ": " + r.json.detail : ""); }
 var ST = {pending:"Pendiente", approved:"Aprobada", rejected:"Rechazada", revoked:"Revocada"};
 
@@ -138,7 +139,7 @@ function accountCard(a){
   if(a.status === "approved") acts += "<button class='no' data-a='revoke'>Revocar</button><button class='gh' data-a='pin'>Restablecer PIN</button>";
   acts += "<button class='gh' data-a='remove'>Eliminar</button>";
   d.innerHTML = "<div class='row'><b>"+esc(a.email)+"</b><span class='pill "+a.status+"'>"+ST[a.status]+"</span></div>"+
-    "<div class='sub'>Cuenta <b style='color:var(--paper)'>"+esc(a.account)+"</b> &middot; origen: "+esc(a.source||"app")+" &middot; "+ago(a.createdAt)+(a.note?" &middot; nota: "+esc(a.note):"")+(a.pinReq?" &middot; <b style='color:var(--warn)'>pidió restablecer su PIN</b>":"")+"</div>"+
+    "<div class='sub'>Cuenta <b style='color:var(--paper)'>"+esc(a.account)+"</b> &middot; origen: "+esc(a.source||"app")+" &middot; "+ago(a.createdAt)+(a.note?" &middot; nota: "+esc(a.note):"")+(a.pinReq?" &middot; <b style='color:var(--warn)'>pidió restablecer su PIN</b>":"")+(a.low?" &middot; <b style='color:var(--warn)'>saldo bajo: "+esc(a.low.balance)+" USD, vence "+left(a.low.since+864e5)+(a.low.ack?" (dice que ya recargó)":"")+"</b>":"")+"</div>"+
     "<div class='row' style='gap:8px'><div style='flex:1 1 140px'><label>Plan</label><select class='tier'><option value='free'>Señales GRATIS</option><option value='scanners'>Scanners</option><option value='goldmoney'>GoldMoney</option></select></div>"+
     "<div style='flex:2 1 180px'><label>Nota (opcional)</label><input class='note' maxlength='200'></div></div><div class='acts'>"+acts+"</div>";
   d.querySelector(".tier").value = a.tier || "free";
@@ -161,8 +162,8 @@ async function loadPending(){
   var r = await api("GET","admin_list",{q:{status:"pending"}});
   if(r.status===403){ return logout("Clave incorrecta o sin permiso."); }
   if(r.status!==200) return;
-  var r2 = await api("GET","admin_list",{q:{pinreq:"1"}});
-  var rq = (r2.status===200 && r2.json.items) || [], pend = r.json.items, n = pend.length + rq.length;
+  var r2 = await api("GET","admin_list",{q:{pinreq:"1"}}), r3 = await api("GET","admin_list",{q:{lowonly:"1"}});
+  var rq = (r2.status===200 && r2.json.items) || [], lw = (r3.status===200 && r3.json.items) || [], pend = r.json.items, n = pend.length + rq.length + lw.length;
   $("cp").hidden = !n; $("cp").textContent = n; document.title = (n ? "("+n+") " : "") + "GratisFX Admin";
   if(lastPending >= 0 && n > lastPending) toast("Hay una solicitud nueva");
   lastPending = n;
@@ -170,8 +171,9 @@ async function loadPending(){
   var box = $("lp"); box.innerHTML = "";
   function head(t){ var h = document.createElement("h2"); h.style.cssText = "font-size:1.05rem;margin-top:16px"; h.textContent = t; box.appendChild(h); }
   if(rq.length){ head("Solicitudes de PIN ("+rq.length+")"); rq.forEach(function(a){ box.appendChild(accountCard(a)); }); }
+  if(lw.length){ head("Saldo bajo, en plazo de 24 h ("+lw.length+")"); lw.forEach(function(a){ box.appendChild(accountCard(a)); }); }
   if(pend.length){ head("Cuentas pendientes ("+pend.length+")"); pend.forEach(function(a){ box.appendChild(accountCard(a)); }); }
-  if(!n) box.innerHTML = "<div class='card sub'>No hay cuentas pendientes ni solicitudes de PIN.</div>";
+  if(!n) box.innerHTML = "<div class='card sub'>No hay cuentas pendientes ni solicitudes.</div>";
 }
 async function loadAccounts(){
   var r = await api("GET","admin_list",{q:{status:$("fs").value, q:$("q").value}});
@@ -229,7 +231,8 @@ function guess(h, re){ for(var i=0;i<h.length;i++) if(re.test(String(h[i]).toLow
 function fillMap(){
   if(ROWS.length<2){ $("impmsg").innerHTML="<div class='msg bad'>El archivo no tiene datos.</div>"; $("map").hidden=true; return; }
   var h = ROWS[0].map(function(x){ return String(x).trim(); });
-  opts($("mc"),h,false,guess(h,/account|cuenta|login|acct|n[uú]mero|number|\bid\b/)); opts($("me"),h,true,guess(h,/e-?mail|correo/)); opts($("mk"),h,true,guess(h,/balance|equity|capital|deposit|dep[oó]sito|saldo|fund/));
+  opts($("mc"),h,false,guess(h,/account|cuenta|login|acct|n[uú]mero|number|\bid\b/)); opts($("me"),h,true,guess(h,/e-?mail|correo/)); opts($("mk"),h,true,guess(h,/balance/)>=0 ? guess(h,/balance/) : guess(h,/equity|capital|saldo/));
+  try{ var sv = JSON.parse(localStorage.getItem("gfx_map")||"null"); if(sv){ var ci=h.indexOf(sv.c), ei=sv.e?h.indexOf(sv.e):-1, ki=sv.k?h.indexOf(sv.k):-1; if(ci>-1) $("mc").value=String(ci); if(ei>-1) $("me").value=String(ei); if(ki>-1) $("mk").value=String(ki); } }catch(e){}
   $("map").hidden=false; $("impmsg").innerHTML=""; $("prev").textContent = (ROWS.length-1)+" filas. Primera fila: "+ROWS[1].join(" | ").slice(0,160);
 }
 $("csv").onchange = function(){ var f=this.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ ROWS=parseCSV(String(rd.result)); fillMap(); }; rd.readAsText(f); };
@@ -247,6 +250,7 @@ $("imp").onclick = async function(){
   ROWS.slice(1).forEach(function(r){ var em = ie>=0 ? String(r[ie]||"").trim().toLowerCase() : "", cap = ik>=0 ? num(r[ik]) : 0;
     String(r[ic]||"").split(/[,;|\/\s]+/).forEach(function(t){ var a = t.replace(/\D/g,""); if(a.length>=5) data.push({account:a, email:em, capital:cap}); }); });
   if(!data.length){ m.innerHTML="<div class='msg bad'>No se encontraron cuentas válidas. Revisa la columna de la cuenta.</div>"; return; }
+  try{ localStorage.setItem("gfx_map", JSON.stringify({c:String(ROWS[0][ic]).trim(), e:ie>=0?String(ROWS[0][ie]).trim():"", k:ik>=0?String(ROWS[0][ik]).trim():""})); }catch(e){}
   if(!confirm("Se reemplazará la lista anterior del broker por este archivo ("+data.length+" cuentas). Las aprobadas que ya no aparezcan se marcarán para tu revisión. Solo se envían cuenta, correo y capital. ¿Continuar?")) return;
   var ins=0, upd=0, batch=Date.now(); $("imp").disabled=true;
   for(var i=0;i<data.length;i+=250){
@@ -258,8 +262,8 @@ $("imp").onclick = async function(){
   var v = await api("POST","admin_rematch",{body:{batch:batch}}); $("imp").disabled=false;
   if(v.status!==200){ m.innerHTML="<div class='msg bad'>Se importó el archivo, pero falló la verificación ("+esc(errTxt(v))+"). Vuelve a pulsar Importar.</div>"; return; }
   var x = v.json;
-  m.innerHTML = "<div class='msg ok'><b>Listo.</b><br>Importadas: "+ins+" nuevas y "+upd+" actualizadas.<br>Cuentas aprobadas automáticamente: <b>"+x.approved+"</b><br>Pendientes que siguen sin aparecer en el CSV: "+x.stillPending+"<br>Pendientes por saldo menor al mínimo: "+x.lowBalance+"<br>Cuentas que subieron de plan: "+x.upgraded+"<br>Cuentas de la lista anterior que ya no están: "+x.removed+
-    (x.low.length ? "<br>Aprobadas con saldo bajo el mínimo (revísalas): "+x.low.map(esc).join(", ") : "")+(x.missing.length ? "<br>Aprobadas que ya no aparecen en el CSV (revísalas): "+x.missing.map(esc).join(", ") : "")+"</div>";
+  m.innerHTML = "<div class='msg ok'><b>Listo.</b><br>Importadas: "+ins+" nuevas y "+upd+" actualizadas.<br>Cuentas aprobadas automáticamente: <b>"+x.approved+"</b><br>Pendientes que siguen sin aparecer en el CSV: "+x.stillPending+"<br>Pendientes por saldo menor al mínimo: "+x.lowBalance+"<br>Cuentas que subieron de plan: "+x.upgraded+"<br>Avisadas por saldo bajo (24 h para recargar): <b>"+x.warned+"</b><br>Retiradas por no recargar a tiempo: "+x.removed+"<br>Recuperaron su saldo: "+x.recovered+"<br>Reactivadas tras recargar: "+x.restored+"<br>Cuentas de la lista anterior que ya no están: "+x.purged+
+    (x.low.length ? "<br>Con saldo bajo el mínimo ahora: "+x.low.map(esc).join(", ") : "")+(x.missing.length ? "<br>Aprobadas que ya no aparecen en el CSV (revísalas): "+x.missing.map(esc).join(", ") : "")+"</div>";
   loadCfg(); reload();
 };
 

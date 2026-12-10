@@ -233,6 +233,7 @@ function show(v){
     var T = { pending:["Valentina está verificando tu cuenta","Esto puede tardar un poco. Esta pantalla se actualiza sola y entrarás en cuanto se verifique."],
               rejected:["Valentina no encontró tu cuenta en nuestro perfil","Te enviará las indicaciones y el documento para trasladarla. Cuando lo hagas, esta pantalla se actualizará sola."],
               revoked:["Tu acceso está suspendido","Contacta con soporte para más información."] }[S.status] || ["Revisando tu cuenta",""];
+    if(S.status==="pending" && S.reason==="saldo_bajo") T = ["Necesitas un saldo mínimo","Debes tener mínimo "+S.min+" USD en tu cuenta para acceder. Cuando tu saldo se actualice en nuestro listado, esta pantalla cambiará sola y entrarás."];
     $("pt").textContent = T[0]; $("pp").textContent = T[1]; $("pac").textContent = "••••" + S.user.ac.slice(-3);
   }
   window.scrollTo(0,0);
@@ -254,7 +255,7 @@ var CLOSED = "Tu sesión se cerró: entraste desde otro dispositivo o tu acceso 
 function applyStatus(j, withPrefs){
   S.status = j.status; S.tier = j.tier || "free";
   if(withPrefs && j.prefs && Object.keys(j.prefs).length) S.p = Object.assign(defPrefs(), j.prefs);
-  S.needPin = !!j.needPin; save();
+  S.needPin = !!j.needPin; S.reason = j.reason || ""; S.min = j.min || 0; save();
   if(S.status==="approved" && S.needPin){ show("pin"); return; }
   go();
   if(S.status==="approved") loadSignals(false);

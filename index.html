@@ -65,6 +65,11 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 .vl{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .pinbig{font:700 2.4rem Georgia,serif;letter-spacing:.3em;text-align:center;padding:14px 14px 14px 26px;border:1px dashed var(--g);border-radius:12px;margin:14px 0}
 .sig.pre{border-style:dashed;border-color:#f3c85b}
+.pill.pre{background:rgba(243,200,91,.15);color:#f3c85b}
+.lv span{padding:6px 4px;border-radius:8px}
+.lv em{display:block;font-style:normal;font-size:.68rem;opacity:.9}
+.lv .hit-tp{background:rgba(59,226,122,.2);outline:1px solid var(--g);color:var(--g2)}
+.lv .hit-sl{background:rgba(255,122,107,.2);outline:1px solid var(--sell);color:#ffb3a9}
 .small{font-size:.76rem;color:var(--mute);margin-top:18px}
 @media (prefers-reduced-motion:reduce){#toast,.sw::after{transition:none}}
 </style>
@@ -175,14 +180,21 @@ async function api(method, route, o){
 }
 
 function off(sym){ return !!S.p.off[sym]; }
-function wants(g){ return !off(g.s) && (S.p.side==="both" || (S.p.side==="buy")===(g.side==="Compra")); }
+function wants(g){ return !off(g.s) && (!g.side || S.p.side==="both" || (S.p.side==="buy")===(g.side==="Compra")); }
 function ago(ts){ var m = Math.round((Date.now()-ts)/6e4); return m<1?"ahora":m<60?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":"hace "+Math.round(m/1440)+" d"; }
 
+function hhmm(ts){ return new Date(ts).toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"}); }
+function whenTxt(ts){ return "Hora local: " + new Date(ts).toLocaleString("es",{weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) + " &middot; " + ago(ts); }
+function lvBox(label, val, hit, sl){
+  return "<span class='"+(hit ? (sl ? "hit-sl" : "hit-tp") : "")+"'>"+label+"<b>"+val+"</b>"+(hit ? "<em>"+(sl ? "Tocó el SL " : "Alcanzado ")+hhmm(hit)+"</em>" : "")+"</span>";
+}
 function sigCard(g){
-  var head = "<div class='top'><span><b class='s'>"+g.s+"</b><span class='tag'>"+(MK[g.m]||"")+(g.tag?" &middot; Señal "+g.tag:"")+"</span></span><span class='pill "+(g.side==="Compra"?"buy":"sell")+"'>"+g.side+"</span></div>";
-  if(g.kind==="prealert") return "<div class='card sig pre'>"+head+"<div class='sub' style='margin-top:8px'>Pre-alerta: posible señal en formación. Espera la señal con sus niveles.</div><div class='when'>"+ago(g.ts)+"</div></div>";
-  var lv = [["Entrada",g.e],["Stop loss",g.sl],["TP 1",g.t1],["TP 2",g.t2]]; if(g.t3) lv.push(["TP 3",g.t3]);
-  return "<div class='card sig'>"+head+"<div class='lv' style='grid-template-columns:repeat("+lv.length+",1fr)'>"+lv.map(function(x){ return "<span>"+x[0]+"<b>"+x[1]+"</b></span>"; }).join("")+"</div><div class='when'>"+ago(g.ts)+"</div></div>";
+  var pill = g.side ? "<span class='pill "+(g.side==="Compra"?"buy":"sell")+"'>"+g.side+"</span>" : "<span class='pill pre'>Pre-alerta</span>";
+  var head = "<div class='top'><span><b class='s'>"+g.s+"</b><span class='tag'>"+(MK[g.m]||"")+(g.tag?" &middot; Señal "+g.tag:"")+"</span></span>"+pill+"</div>";
+  if(g.kind==="prealert") return "<div class='card sig pre'>"+head+"<div class='sub' style='margin-top:8px'><b style='color:var(--paper)'>Prepárate:</b> se está formando una señal en "+g.s+". En breve recibirás la señal con sus niveles.</div><div class='when'>"+whenTxt(g.ts)+"</div></div>";
+  var h = g.hits || {}, boxes = [lvBox("Entrada",g.e), lvBox("Stop loss",g.sl,h.sl,true), lvBox("TP 1",g.t1,h.tp1), lvBox("TP 2",g.t2,h.tp2)];
+  if(g.t3) boxes.push(lvBox("TP 3",g.t3,h.tp3));
+  return "<div class='card sig'>"+head+"<div class='lv' style='grid-template-columns:repeat("+boxes.length+",1fr)'>"+boxes.join("")+"</div><div class='when'>"+whenTxt(g.ts)+"</div></div>";
 }
 function renderFeed(){
   var on = Object.keys(MK).filter(function(k){ return AS.some(function(a){return a.m===k && !off(a.s);}); });
@@ -217,9 +229,15 @@ function quiet(){ if(!S.p.dnd) return false; var n=new Date(), m=n.getHours()*60
 function beep(){ try{ var c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=.08; o.start(); o.stop(c.currentTime+.18); }catch(e){} }
 function notifyOne(g){
   if(!wants(g) || quiet()) return;
-  toast((g.kind==="prealert" ? "Pre-alerta: " : "Nueva señal: ") + g.s + " " + g.side);
+  toast(g.kind==="prealert" ? "Pre-alerta "+g.s+": prepárate, viene una señal" : "Nueva señal: " + g.s + " " + g.side);
   if(S.p.snd) beep();
-  if(S.p.push && window.Notification && Notification.permission==="granted"){ try{ new Notification(g.kind==="prealert" ? "Pre-alerta GratisFX" : "Nueva señal GratisFX", {body: g.s + " " + g.side}); }catch(e){} }
+  if(S.p.push && window.Notification && Notification.permission==="granted"){ try{ new Notification(g.kind==="prealert" ? "Pre-alerta GratisFX" : "Nueva señal GratisFX", {body: g.kind==="prealert" ? g.s+": prepárate, viene una señal" : g.s + " " + g.side}); }catch(e){} }
+}
+function notifyHit(g, k){
+  if(!wants(g) || quiet()) return;
+  var t = g.s + (g.tag ? " Señal "+g.tag : "") + ": " + (k==="sl" ? "tocó el stop loss" : ({tp1:"TP 1",tp2:"TP 2",tp3:"TP 3"})[k] + " alcanzado");
+  toast(t); if(S.p.snd) beep();
+  if(S.p.push && window.Notification && Notification.permission==="granted"){ try{ new Notification("Resultado de señal", {body:t}); }catch(e){} }
 }
 
 /* ---- pantallas ---- */
@@ -288,8 +306,10 @@ async function loadSignals(notify){
   if(r.status!==200 || !r.json || !r.json.items){ if(notify && curView()==="signals") toast("No se pudo actualizar. Revisa tu conexión."); return; }
   var fresh = r.json.items.filter(function(i){ return !S.seen[i.id]; });
   r.json.items.forEach(function(i){ S.seen[i.id]=1; });
+  var newHits = [];
+  r.json.items.forEach(function(i){ Object.keys(i.hits||{}).forEach(function(k){ var key = i.id+":"+k; if(!S.seen[key]){ S.seen[key]=1; newHits.push({g:i, k:k}); } }); });
   S.sigs = r.json.items; S.low = r.json.low || null; save(); renderLow();
-  if(notify && S.base) fresh.slice().reverse().forEach(notifyOne);
+  if(notify && S.base){ fresh.slice().reverse().forEach(notifyOne); newHits.forEach(function(x){ notifyHit(x.g, x.k); }); }
   S.base = true;
   if(curView()==="signals") renderFeed();
 }

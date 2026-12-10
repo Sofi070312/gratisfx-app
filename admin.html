@@ -80,7 +80,7 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
       <input id="whurl" readonly value="https://www.moneymentors.pro/_functions/gfx/signal?key=TU_SIGNAL_KEY&src=nombre-del-scanner">
       <p class="sub" style="margin-top:8px">Las señales llegan primero a la pestaña Entrantes para revisarlas.</p></div>
     <div class="card"><h2 style="font-size:1.1rem">Enviar señal manual</h2>
-      <div class="row" style="gap:8px"><div style="flex:1 1 130px"><label for="sa">Activo</label><input id="sa" list="al" placeholder="EURUSD"><datalist id="al"><option>XAUUSD<option>EURUSD<option>GBPUSD<option>USDJPY<option>AUDUSD<option>NAS100<option>US30<option>BTCUSD<option>ETHUSD</datalist></div>
+      <div class="row" style="gap:8px"><div style="flex:1 1 130px"><label for="sa">Activo</label><input id="sa" list="al" placeholder="EURUSD"><datalist id="al"><option>XAUUSD<option>EURUSD<option>GBPUSD<option>USDJPY<option>AUDUSD<option>GBPJPY<option>EURJPY<option>NZDCAD<option>GBPCAD<option>AUDCAD<option>GBPCHF<option>EURGBP<option>EURCHF<option>EURCAD<option>EURAUD<option>EURNZD<option>GBPAUD<option>GBPNZD<option>AUDJPY<option>AUDCHF<option>AUDNZD<option>NZDJPY<option>NZDCHF<option>CADJPY<option>CADCHF<option>CHFJPY<option>NZDUSD<option>USDCAD<option>USDCHF<option>NAS100<option>US30<option>SPX500<option>BTCUSD<option>ETHUSD</datalist></div>
         <div style="flex:1 1 130px"><label for="sd">Operación</label><select id="sd"><option value="buy">Compra</option><option value="sell">Venta</option></select></div></div>
       <div class="row" style="gap:8px"><div style="flex:1 1 90px"><label for="se">Entrada</label><input id="se"></div><div style="flex:1 1 90px"><label for="ss">Stop loss</label><input id="ss"></div>
         <div style="flex:1 1 90px"><label for="s1">TP 1</label><input id="s1"></div><div style="flex:1 1 90px"><label for="s2">TP 2</label><input id="s2"></div></div>
@@ -92,7 +92,7 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
     <div class="card"><h2 style="font-size:1.1rem">1. Planes según el capital</h2>
       <p class="sub">En la misma moneda del CSV. Con menos del mínimo la cuenta no obtiene acceso y la app le avisa cuánto necesita. Scanners y GoldMoney: déjalos en 0 para no usarlos.</p>
       <div class="row" style="gap:8px"><div style="flex:1 1 130px"><label for="t0">Mínimo para acceder</label><input id="t0" type="number" min="0"></div><div style="flex:1 1 130px"><label for="t1">Scanners desde</label><input id="t1" type="number" min="0"></div><div style="flex:1 1 130px"><label for="t2">GoldMoney desde</label><input id="t2" type="number" min="0"></div></div>
-      <div class="acts"><button id="savecfg">Guardar</button></div><div class="sub" id="cfginfo" style="margin-top:8px"></div></div>
+      <div class="acts"><button id="savecfg">Guardar y aplicar</button><button class="gh" id="apply">Aplicar ahora sin subir CSV</button></div><div class="sub" id="cfginfo" style="margin-top:8px"></div></div>
     <div class="card"><h2 style="font-size:1.1rem">2. Subir el CSV del broker</h2>
       <p class="sub">Se usa la columna del <b>balance actual</b> de la cuenta (por ejemplo «Balance, USD»), no la del depósito inicial. Las cuentas pendientes que aparezcan en el archivo se aprueban solas, con el plan que corresponda a su saldo. Sube el archivo completo cada vez que lo descargues.</p>
       <input type="file" id="csv" accept=".csv,text/csv,.txt">
@@ -191,7 +191,7 @@ async function loadSignals(){
   if(!r.json.items.length){ box.innerHTML = "<div class='card sub'>Aún no hay señales.</div>"; return; }
   r.json.items.forEach(function(s){
     var d = document.createElement("div"); d.className = "card";
-    d.innerHTML = "<div class='row'><b>"+esc(s.asset)+" &middot; "+esc(s.side)+(s.tag?" &middot; Señal "+esc(s.tag):"")+(s.kind==="prealert"?" &middot; pre-alerta":"")+"</b><span class='sub'>"+ago(s.ts)+" &middot; "+esc(s.source)+"</span></div><div class='sub'>Entrada "+esc(s.entry)+" &middot; SL "+esc(s.sl)+" &middot; TP1 "+esc(s.tp1)+" &middot; TP2 "+esc(s.tp2)+(s.tp3?" &middot; TP3 "+esc(s.tp3):"")+hitsTxt(s)+"</div><div class='acts'><button class='gh'>Eliminar</button></div>";
+    d.innerHTML = "<div class='row'><b>"+esc(s.asset)+" &middot; "+esc(s.side)+(s.tag?" &middot; "+(s.tag.length>1 ? esc(s.tag) : "Señal "+esc(s.tag)):"")+(s.kind==="prealert"?" &middot; pre-alerta":"")+"</b><span class='sub'>"+ago(s.ts)+" &middot; "+esc(s.source)+"</span></div><div class='sub'>Entrada "+esc(s.entry)+" &middot; SL "+esc(s.sl)+" &middot; TP1 "+esc(s.tp1)+" &middot; TP2 "+esc(s.tp2)+(s.tp3?" &middot; TP3 "+esc(s.tp3):"")+hitsTxt(s)+"</div><div class='acts'><button class='gh'>Eliminar</button></div>";
     d.querySelector("button").onclick = async function(){ if(!confirm("¿Eliminar esta señal?")) return; await api("POST","admin_remove",{body:{kind:"signal", id:s.id}}); toast("Señal eliminada"); loadSignals(); };
     box.appendChild(d); });
 }
@@ -248,8 +248,17 @@ async function loadCfg(){
   $("t0").value = r.json.tiers.min; $("t1").value = r.json.tiers.scanners||""; $("t2").value = r.json.tiers.goldmoney||"";
   $("cfginfo").textContent = "Cuentas del broker en la base: "+r.json.brokerRows+(r.json.lastImport ? ". Última importación: "+new Date(r.json.lastImport).toLocaleString() : ".");
 }
+async function applyRules(){
+  var m = $("impmsg"); m.innerHTML = "<div class='msg'>Aplicando las reglas a las cuentas...</div>";
+  var v = await api("POST","admin_rematch",{body:{}});
+  if(v.status!==200){ m.innerHTML = "<div class='msg bad'>No se pudieron aplicar ("+esc(errTxt(v))+").</div>"; return; }
+  var x = v.json;
+  m.innerHTML = "<div class='msg ok'><b>Reglas aplicadas con los datos del último CSV.</b><br>Cuentas aprobadas automáticamente: <b>"+x.approved+"</b><br>Pendientes por saldo menor al mínimo: "+x.lowBalance+"<br>Avisadas por saldo bajo (24 h para recargar): <b>"+x.warned+"</b><br>Retiradas por no recargar a tiempo: "+x.removed+"<br>Recuperaron su saldo: "+x.recovered+"<br>Reactivadas tras recargar: "+x.restored+"<br>Subieron de plan: "+x.upgraded+(x.low.length ? "<br>Con saldo bajo el mínimo ahora: "+x.low.map(esc).join(", ") : "")+"</div>";
+  reload();
+}
+$("apply").onclick = applyRules;
 $("savecfg").onclick = async function(){ var r = await api("POST","admin_config_save",{body:{min:$("t0").value, scanners:$("t1").value, goldmoney:$("t2").value}});
-  if(r.status===200){ toast("Planes guardados"); loadCfg(); } else $("cfginfo").innerHTML = "<span style='color:var(--bad)'>No se pudo guardar ("+esc(errTxt(r))+"). Revisa que exista la colección Config en el CMS de Wix.</span>"; };
+  if(r.status===200){ toast("Planes guardados"); loadCfg(); applyRules(); } else $("cfginfo").innerHTML = "<span style='color:var(--bad)'>No se pudo guardar ("+esc(errTxt(r))+"). Revisa que exista la colección Config en el CMS de Wix.</span>"; };
 $("imp").onclick = async function(){
   var ic=+$("mc").value, ie=$("me").value===""?-1:+$("me").value, ik=$("mk").value===""?-1:+$("mk").value, m=$("impmsg");
   var data = [];
@@ -296,7 +305,7 @@ function inboxCard(i){
   var d = document.createElement("div"); d.className = "card"; var p = i.parsed||{}, open = (i.state==="review"||i.state==="error");
   d.innerHTML = "<div class='row'><b>"+esc(i.source)+"</b><span class='pill "+(i.state==="published"?"approved":i.state==="review"?"pending":"rejected")+"'>"+STL[i.state]+"</span></div><div class='sub'>"+ago(i.ts)+(i.reason?" &middot; "+esc(i.reason):"")+"</div>"+
     "<details style='border:0;padding:6px 0'><summary class='sub'>Ver mensaje original</summary><pre style='white-space:pre-wrap;word-break:break-word;font-size:.8rem;color:var(--mute)'>"+esc(i.raw)+"</pre></details>"+
-    (open ? "<div class='row' style='gap:8px'><div style='flex:1 1 100px'><label>Activo</label><input class='f-a'></div><div style='flex:1 1 100px'><label>Operación</label><select class='f-s'><option value=''>—</option><option value='buy'>Compra</option><option value='sell'>Venta</option></select></div><div style='flex:1 1 100px'><label>Tipo</label><select class='f-k'><option value='signal'>Señal</option><option value='prealert'>Pre-alerta</option><option value='hit'>Resultado (TP/SL)</option></select></div><div style='flex:1 1 60px'><label>Etiqueta</label><input class='f-tag' maxlength='3'></div><div style='flex:1 1 90px'><label>Resultado</label><select class='f-h'><option value=''>—</option><option value='tp1'>TP 1</option><option value='tp2'>TP 2</option><option value='tp3'>TP 3</option><option value='sl'>Stop loss</option></select></div></div><div class='row' style='gap:8px'>"+
+    (open ? "<div class='row' style='gap:8px'><div style='flex:1 1 100px'><label>Activo</label><input class='f-a'></div><div style='flex:1 1 100px'><label>Operación</label><select class='f-s'><option value=''>—</option><option value='buy'>Compra</option><option value='sell'>Venta</option></select></div><div style='flex:1 1 100px'><label>Tipo</label><select class='f-k'><option value='signal'>Señal</option><option value='prealert'>Pre-alerta</option><option value='hit'>Resultado (TP/SL)</option></select></div><div style='flex:1 1 60px'><label>Etiqueta</label><input class='f-tag' maxlength='12'></div><div style='flex:1 1 90px'><label>Resultado</label><select class='f-h'><option value=''>—</option><option value='tp1'>TP 1</option><option value='tp2'>TP 2</option><option value='tp3'>TP 3</option><option value='sl'>Stop loss</option><option value='be'>Break Even</option></select></div></div><div class='row' style='gap:8px'>"+
       "<div style='flex:1 1 80px'><label>Entrada</label><input class='f-entry'></div><div style='flex:1 1 80px'><label>Stop loss</label><input class='f-sl'></div><div style='flex:1 1 80px'><label>TP 1</label><input class='f-tp1'></div><div style='flex:1 1 80px'><label>TP 2</label><input class='f-tp2'></div><div style='flex:1 1 80px'><label>TP 3</label><input class='f-tp3'></div></div><div class='acts'><button class='pub'>Publicar</button><button class='no dis'>Descartar</button></div>" : "");
   if(open){
     var g = function(c){ return d.querySelector(c); };

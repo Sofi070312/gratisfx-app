@@ -87,7 +87,13 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
       <div class="acts"><button id="sendsig">Enviar a los usuarios con acceso</button></div></div>
     <div id="ls"></div>
   </section>
-  <section class="view" id="v-stats" hidden><div id="lst"></div></section>
+  <section class="view" id="v-stats" hidden>
+    <div class="card"><h2 style="font-size:1.05rem">Probar notificaciones push</h2>
+      <p class="sub">Escribe el correo de un cliente que ya activó los avisos en su celular y se le envía un aviso de prueba.</p>
+      <div class="row" style="gap:8px"><div style="flex:3 1 200px"><label for="pt">Correo</label><input id="pt" type="email"></div></div>
+      <div class="acts"><button id="pushtest">Enviar aviso de prueba</button></div><div id="ptmsg"></div></div>
+    <div id="lst"></div>
+  </section>
   <section class="view" id="v-verify" hidden>
     <div class="card"><h2 style="font-size:1.1rem">1. Planes según el capital</h2>
       <p class="sub">En la misma moneda del CSV. Con menos del mínimo la cuenta no obtiene acceso y la app le avisa cuánto necesita. Scanners y GoldMoney: déjalos en 0 para no usarlos.</p>
@@ -280,6 +286,18 @@ $("imp").onclick = async function(){
   m.innerHTML = "<div class='msg ok'><b>Listo.</b><br>Importadas: "+ins+" nuevas y "+upd+" actualizadas.<br>Cuentas aprobadas automáticamente: <b>"+x.approved+"</b><br>Pendientes que siguen sin aparecer en el CSV: "+x.stillPending+"<br>Pendientes por saldo menor al mínimo: "+x.lowBalance+"<br>Cuentas que subieron de plan: "+x.upgraded+"<br>Avisadas por saldo bajo (24 h para recargar): <b>"+x.warned+"</b><br>Retiradas por no recargar a tiempo: "+x.removed+"<br>Recuperaron su saldo: "+x.recovered+"<br>Reactivadas tras recargar: "+x.restored+"<br>Cuentas de la lista anterior que ya no están: "+x.purged+
     (x.low.length ? "<br>Con saldo bajo el mínimo ahora: "+x.low.map(esc).join(", ") : "")+(x.missing.length ? "<br>Aprobadas que ya no aparecen en el CSV (revísalas): "+x.missing.map(esc).join(", ") : "")+"</div>";
   loadCfg(); reload();
+};
+
+$("pushtest").onclick = async function(){
+  var em = $("pt").value.trim(), m = $("ptmsg");
+  if(!em){ m.innerHTML = "<div class='msg bad'>Escribe un correo.</div>"; return; }
+  m.innerHTML = "<div class='msg'>Enviando...</div>";
+  var r = await api("POST","admin_push_test",{body:{email:em}});
+  if(r.status===404){ m.innerHTML = "<div class='msg bad'>No hay una cuenta con ese correo.</div>"; return; }
+  if(r.status!==200){ m.innerHTML = "<div class='msg bad'>Error: "+esc(errTxt(r))+"</div>"; return; }
+  var j = r.json;
+  if(j.error) m.innerHTML = "<div class='msg bad'>No se envió. "+esc(j.error)+"</div>";
+  else m.innerHTML = "<div class='msg ok'>Enviado a OneSignal. Si el cliente tiene la app instalada y los avisos activados, le debe llegar en segundos.<br><span class='sub'>Respuesta: "+esc(JSON.stringify(j.onesignal||{}).slice(0,200))+"</span></div>";
 };
 
 /* ---- bandeja de señales entrantes ---- */

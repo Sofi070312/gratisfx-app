@@ -108,7 +108,7 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
   <p class="sub">Valentina verifica tu cuenta del broker y te da acceso a las señales que tú elijas.</p>
   <div class="card">
     <label for="em">Correo</label><input type="email" id="em" placeholder="tucorreo@email.com" autocomplete="email">
-    <label for="ac">Número de MT5/MT4 cuenta del broker</label><input type="text" id="ac" inputmode="numeric" placeholder="Ej. 1234567">
+    <label for="ac">Número de cuenta MT5/MT4 del broker</label><input type="text" id="ac" inputmode="numeric" placeholder="Ej. 1234567">
     <div id="pinbox" hidden><label for="pin">PIN de acceso</label><input type="password" id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 dígitos"></div>
     <button class="btn" id="val">Validar mi cuenta</button>
     <p class="small" style="text-align:center;margin-top:12px"><a href="#" id="forgot" style="color:var(--g2)">¿Olvidaste tu PIN?</a></p>
@@ -351,9 +351,11 @@ function show(v){
               revoked:["Tu acceso está suspendido","Contacta con soporte para más información."] }[S.status] || ["Revisando tu cuenta",""];
     if(S.status==="revoked" && S.reason==="retirada_saldo") T = ["Pausamos tu acceso por ahora","El saldo de tu cuenta quedó por debajo del mínimo de "+S.min+" USD. Cuando la recargues, volverás a entrar automáticamente en cuanto actualicemos nuestro listado."];
     if(S.status==="pending" && S.reason==="saldo_bajo") T = ["Tu cuenta está registrada, pero falta saldo","Encontramos tu cuenta con nosotros, pero tu saldo"+(S.bal!=null ? " ("+S.bal+" USD)" : "")+" es menor al mínimo de "+S.min+" USD. Realiza tu depósito y, cuando se refleje en nuestro listado, esta pantalla cambiará sola y entrarás. Si ya depositaste, vuelve a entrar más tarde."];
-    if(S.status==="pending" && S.reason==="sin_registro") T = ["No encontramos tu cuenta","No aparece una cuenta con ese número en nuestro registro. Revisa que el correo y el número estén bien escritos. Si acabas de abrirla, puede tardar un poco en aparecer. Si ya tenías una cuenta en OneRoyal, escríbenos y te guiamos paso a paso."];
+    if(S.status==="pending" && S.reason==="cuenta_incorrecta") T = ["Tu correo es correcto, pero tu cuenta no","Encontramos tu correo en nuestro listado, pero el número de cuenta que escribiste no coincide. Revísalo y vuelve a intentarlo, o espera a que se actualice nuestro sistema si acabas de abrirla."];
+    if(S.status==="pending" && S.reason==="sin_registro") T = ["No encontramos tu correo","Tu correo no aparece en nuestra lista. Revisa que esté bien escrito y espera a que se actualice nuestro sistema, o ponte en contacto con nosotros. Si ya tenías una cuenta en OneRoyal, escríbenos y te guiamos paso a paso."];
     if(S.status==="pending" && S.reason==="correo_distinto") T = ["El correo no coincide","Encontramos esa cuenta, pero el correo no es el que tiene registrado en el broker. Vuelve a entrar con el mismo correo con el que la abriste."];
-    $("supbtn").hidden = !(SUPPORT_URL && S.status==="pending" && (S.reason==="sin_registro" || S.reason==="correo_distinto" || S.reason==="saldo_bajo"));
+    $("supbtn").hidden = !(SUPPORT_URL && S.status==="pending" && (S.reason==="sin_registro" || S.reason==="correo_distinto" || S.reason==="cuenta_incorrecta" || S.reason==="saldo_bajo"));
+    $("pout").textContent = (S.status==="pending" && (S.reason==="sin_registro" || S.reason==="cuenta_incorrecta" || S.reason==="correo_distinto")) ? "Corregir mis datos" : "Salir";
     $("pt").textContent = T[0]; $("pp").textContent = T[1]; $("pac").textContent = "••••" + S.user.ac.slice(-3);
   }
   renderLow();

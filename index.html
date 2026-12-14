@@ -154,6 +154,7 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
     <div class="seg" id="side" role="group" aria-label="Tipo de operación"></div></div>
   <div class="card"><b>Notificaciones</b>
     <div class="tg"><span>Avisarme en este dispositivo</span><button class="sw" id="push" aria-pressed="false" aria-label="Notificaciones"></button></div>
+    <p class="small" id="pushst" style="margin:0 0 6px"></p>
     <div class="tg"><span>Sonido</span><button class="sw" id="snd" aria-pressed="true" aria-label="Sonido"></button></div>
     <div class="tg"><span>No molestar</span><button class="sw" id="dnd" aria-pressed="false" aria-label="No molestar"></button></div>
     <div id="dndt" hidden>
@@ -200,9 +201,11 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
   </div>
 </div>
 
+<script src="/config.js"></script>
 <script>
-var ONESIGNAL_APP_ID = "4c2bf446-0fc1-4127-ad3c-edc03ade3096";   /* App ID de OneSignal (no es secreto) para las notificaciones push */
-var SUPPORT_URL = "";   /* enlace de soporte (WhatsApp o Telegram), por ejemplo https://wa.me/57XXXXXXXXXX */
+var CFG = window.GFX || {};   /* los ajustes se editan en config.js, así este archivo no pisa tus cambios */
+var ONESIGNAL_APP_ID = CFG.ONESIGNAL_APP_ID || "4c2bf446-0fc1-4127-ad3c-edc03ade3096";   /* App ID de OneSignal (no es secreto) */
+var SUPPORT_URL = CFG.SUPPORT_URL || "";   /* enlace de soporte (WhatsApp o Telegram) */
 var API = "https://www.moneymentors.pro/_functions/gfx";   /* dirección base de la API (paso 2) */
 var MK = {gold:"Oro", fx:"Divisas", idx:"Bolsa", crypto:"Crypto"};
 var AS = [{s:"XAUUSD",m:"gold"},{s:"EURUSD",m:"fx"},{s:"GBPUSD",m:"fx"},{s:"USDJPY",m:"fx"},{s:"AUDUSD",m:"fx"},{s:"GBPJPY",m:"fx"},{s:"EURJPY",m:"fx"},{s:"NZDCAD",m:"fx"},{s:"GBPCAD",m:"fx"},{s:"AUDCAD",m:"fx"},{s:"GBPCHF",m:"fx"},{s:"EURGBP",m:"fx"},{s:"EURCHF",m:"fx"},{s:"EURCAD",m:"fx"},{s:"EURAUD",m:"fx"},{s:"EURNZD",m:"fx"},{s:"GBPAUD",m:"fx"},{s:"GBPNZD",m:"fx"},{s:"AUDJPY",m:"fx"},{s:"AUDCHF",m:"fx"},{s:"AUDNZD",m:"fx"},{s:"NZDJPY",m:"fx"},{s:"NZDCHF",m:"fx"},{s:"CADJPY",m:"fx"},{s:"CADCHF",m:"fx"},{s:"CHFJPY",m:"fx"},{s:"NZDUSD",m:"fx"},{s:"USDCAD",m:"fx"},{s:"USDCHF",m:"fx"},{s:"NAS100",m:"idx"},{s:"US30",m:"idx"},{s:"SPX500",m:"idx"},{s:"BTCUSD",m:"crypto"},{s:"ETHUSD",m:"crypto"}];
@@ -295,7 +298,7 @@ function renderPrefs(){
   $("side").innerHTML = "";
   [["both","Compra y venta"],["buy","Solo compra"],["sell","Solo venta"]].forEach(function(o){ var b=document.createElement("button"); b.textContent=o[1]; b.setAttribute("aria-pressed", S.p.side===o[0]);
     b.onclick=function(){ S.p.side=o[0]; savePrefs(); renderPrefs(); }; $("side").appendChild(b); });
-  sw("push", S.p.push && window.Notification && Notification.permission==="granted"); sw("snd", S.p.snd); sw("dnd", S.p.dnd);
+  sw("push", pushActive()); pushStatus(); sw("snd", S.p.snd); sw("dnd", S.p.dnd);
   $("dndt").hidden = !S.p.dnd; ["d1","d2","d3","d4","d5","d6"].forEach(function(k){ $(k).value = S.p[k]||""; });
 }
 function toast(t){ var e=$("toast"); e.textContent=t; e.className="on"; clearTimeout(toast.h); toast.h=setTimeout(function(){ e.className=""; }, 3500); }
@@ -458,7 +461,7 @@ $("val").onclick = async function(){
   } else { m.innerHTML="<div class='msg warn'>Ocurrió un error. Inténtalo de nuevo en unos minutos.</div>"; }
 };
 $("push").onclick = async function(){
-  if(S.p.push){ S.p.push = false; if(OSX_SDK){ try{ await OSX_SDK.User.PushSubscription.optOut(); }catch(e){} } savePrefs(); renderPrefs(); return; }
+  if(pushActive()){ S.p.push = false; if(OSX_SDK){ try{ await OSX_SDK.User.PushSubscription.optOut(); }catch(e){} } savePrefs(); renderPrefs(); return; }
   if(!ONESIGNAL_APP_ID){
     if(!window.Notification){ toast("Este navegador no admite notificaciones."); return; }
     Notification.requestPermission().then(function(r){ S.p.push = (r==="granted"); if(r!=="granted") toast("Permiso de notificaciones no concedido."); savePrefs(); renderPrefs(); });
@@ -495,7 +498,21 @@ if(ONESIGNAL_APP_ID){
   window.OneSignalDeferred.push(async function(OneSignal){
     await OneSignal.init({ appId: ONESIGNAL_APP_ID, serviceWorkerPath: "sw.js", serviceWorkerParam: { scope: "/" } });
     OSX_SDK = OneSignal; syncPush();
+    try{ OneSignal.User.PushSubscription.addEventListener("change", function(){ if(!$("v-prefs").hidden) renderPrefs(); }); }catch(e){}
+    if(!$("v-prefs").hidden) renderPrefs();
   });
+}
+function pushActive(){
+  if(ONESIGNAL_APP_ID) return !!(S.p.push && OSX_SDK && OSX_SDK.User.PushSubscription.optedIn);
+  return !!(S.p.push && window.Notification && Notification.permission==="granted");
+}
+function pushStatus(){
+  var el = $("pushst"); if(!el) return;
+  if(!ONESIGNAL_APP_ID){ el.textContent = ""; return; }
+  if(!OSX_SDK){ el.textContent = "Avisos: preparando..."; return; }
+  var ps = OSX_SDK.User.PushSubscription;
+  el.textContent = ps.optedIn ? "Avisos activos en este dispositivo." + (ps.id ? " (ID " + String(ps.id).slice(0,8) + ")" : "")
+    : (OSX_SDK.Notifications.permission ? "Tienes el permiso, pero falta activar el aviso: toca el interruptor." : "Avisos desactivados en este dispositivo.");
 }
 function syncPush(){   /* enlaza este dispositivo con la cuenta y mantiene al día la zona horaria */
   if(!OSX_SDK || !S.user || !S.user.uid || S.status!=="approved") return;

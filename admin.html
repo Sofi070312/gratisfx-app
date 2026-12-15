@@ -330,7 +330,7 @@ function inboxCard(i){
     g(".f-a").value = p.asset||""; g(".f-s").value = /^(sell|venta|short)/i.test(p.side||"") ? "sell" : /^(buy|compra|long)/i.test(p.side||"") ? "buy" : ""; g(".f-entry").value = p.entry||""; g(".f-sl").value = p.sl||""; g(".f-tp1").value = p.tp1||""; g(".f-tp2").value = p.tp2||""; g(".f-tp3").value = p.tp3||""; g(".f-k").value = p.kind==="prealert" ? "prealert" : p.kind==="hit" ? "hit" : p.kind==="activate" ? "activate" : "signal"; g(".f-o").value = p.order||""; g(".f-p").value = p.phase==="pending" ? "pending" : ""; g(".f-h").value = p.hit||""; g(".f-tag").value = p.tag||"";
     g(".pub").onclick = async function(){ var f = {asset:g(".f-a").value, side:g(".f-s").value, entry:g(".f-entry").value, sl:g(".f-sl").value, tp1:g(".f-tp1").value, tp2:g(".f-tp2").value, tp3:g(".f-tp3").value, kind:g(".f-k").value, tag:g(".f-tag").value, hit:g(".f-h").value, order:g(".f-o").value, phase:g(".f-p").value};
       if(!f.asset.trim()){ toast("Falta el activo."); return; } if(!confirm("¿Publicar "+f.asset.toUpperCase()+" a los usuarios con acceso?")) return;
-      var r = await api("POST","admin_inbox_publish",{body:{id:i.id, fields:f}}); toast(r.status===200?"Señal publicada":"No se pudo publicar"); loadInbox(); };
+      var r = await api("POST","admin_inbox_publish",{body:{id:i.id, fields:f}}); toast(r.status===200 ? "Señal publicada" : (r.json && r.json.error==="varias_senales_abiertas") ? "Hay varias señales abiertas de ese activo: escribe la Etiqueta (estrategia) y vuelve a publicar." : "No se pudo publicar"); loadInbox(); };
     g(".dis").onclick = async function(){ await api("POST","admin_inbox_discard",{body:{id:i.id}}); loadInbox(); };
   }
   return d;

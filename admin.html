@@ -108,6 +108,10 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
         <div class="sub" id="prev" style="margin-top:8px"></div>
         <div class="acts"><button id="imp">Importar y verificar</button></div></div>
       <div id="impmsg"></div></div>
+    <div class="card"><h2 style="font-size:1.1rem">3. Intentos del dashboard sin validar</h2>
+      <p class="sub">Personas que escribieron su correo y su cuenta en el dashboard y no pasaron: todavía no están en el CSV, la cuenta no coincide o el correo es distinto. «Ya está en el listado» significa que ya aparecen en el último CSV y pueden entrar.</p>
+      <div class="acts"><button class="gh" id="intref">Actualizar</button></div>
+      <div id="intl"></div></div>
   </section>
   <section class="view" id="v-inbox" hidden>
     <div class="card"><h2 style="font-size:1.1rem">Fuentes de señales</h2>
@@ -212,10 +216,18 @@ async function loadStats(){
     "<div class='card'><h2 style='font-size:1.05rem'>Por origen</h2><table><tr><th>Origen</th><th>Registros</th><th>Aprobadas</th><th>Tasa</th></tr>"+(rows||"<tr><td colspan='4' class='sub'>Sin datos</td></tr>")+"</table></div>";
 }
 function reload(){ loadPending(); loadInbox(true); if(view==="accounts") loadAccounts(); if(view==="stats") loadStats(); }
+async function loadIntentos(){
+  var r = await api("GET","admin_dash_intentos");
+  if(r.status!==200){ $("intl").innerHTML = "<div class='sub' style='color:var(--bad)'>No se pudo leer ("+esc(errTxt(r))+"). ¿Actualizaste gfx-api.js en Wix y publicaste el sitio?</div>"; return; }
+  var RS = {sin_registro:"El correo no está en el listado", cuenta_incorrecta:"El correo está, pero la cuenta no coincide", correo_distinto:"La cuenta está, pero el correo es distinto"};
+  var rows = r.json.items.map(function(i){ return "<tr><td>"+esc(i.email)+"</td><td>"+esc(i.account)+"</td><td>"+(i.resolved ? "<b style='color:var(--g2)'>Ya está en el listado</b>" : esc(RS[i.reason]||i.reason))+"</td><td>"+i.count+"</td><td>"+new Date(i.last).toLocaleString()+"</td></tr>"; }).join("");
+  $("intl").innerHTML = rows ? "<table><tr><th>Correo</th><th>Cuenta</th><th>Motivo</th><th>Veces</th><th>Último intento</th></tr>"+rows+"</table>" : "<div class='sub' style='margin-top:8px'>Todavía no hay intentos sin validar.</div>";
+}
+$("intref").onclick = loadIntentos;
 function show(v){
   view = v; ["pending","accounts","signals","verify","inbox","stats"].forEach(function(x){ $("v-"+x).hidden = (x!==v); });
   document.querySelectorAll("nav button").forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-v")===v); });
-  if(v==="pending") loadPending(); if(v==="accounts") loadAccounts(); if(v==="signals") loadSignals(); if(v==="stats") loadStats(); if(v==="verify") loadCfg(); if(v==="inbox") loadInbox();
+  if(v==="pending") loadPending(); if(v==="accounts") loadAccounts(); if(v==="signals") loadSignals(); if(v==="stats") loadStats(); if(v==="verify"){ loadCfg(); loadIntentos(); } if(v==="inbox") loadInbox();
 }
 document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){ show(b.getAttribute("data-v")); }; });
 $("q").oninput = function(){ clearTimeout($("q").h); $("q").h = setTimeout(loadAccounts, 350); }; $("fs").onchange = loadAccounts;

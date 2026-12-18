@@ -19,6 +19,7 @@
 <meta property="og:title" content="GratisFX Señales">
 <meta property="og:description" content="Señales GRATIS de oro, divisas, bolsa y crypto con avisos en tu celular.">
 <meta property="og:image" content="https://app.gratisfx.com/icons/og-image.jpg">
+<meta name="robots" content="noindex, nofollow">
 <style>
 :root{--ink:#05090b;--ink2:#0c1719;--line:#1d3a38;--g:#3be27a;--g2:#8dffb4;--t:#27d3c3;--paper:#eef3f2;--mute:#9db5b1;--buy:#3be27a;--sell:#ff7a6b;
 --serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:dark}
@@ -93,11 +94,21 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 #inote{font-size:.8rem;color:var(--mute);margin:6px 0 4px}
 .small{font-size:.76rem;color:var(--mute);margin-top:18px}
 @media (prefers-reduced-motion:reduce){#toast,.sw::after{transition:none}}
+.lv{grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:4px;font-size:.62rem}
+.lv span{display:block;text-align:center;padding:6px 2px;border-radius:8px;white-space:nowrap;overflow:hidden}
+.lv b{font-size:clamp(.66rem,3.2vw,.9rem);margin-top:2px;letter-spacing:-.01em;overflow-wrap:normal}
+.lv em{font-size:.58rem;margin-top:1px}
+.stat{display:inline-block;margin-top:8px;font:700 .72rem var(--sans);padding:3px 10px;border-radius:999px}
+.stat.on{background:rgba(39,211,195,.15);color:var(--t)}
+.stat.ok{background:rgba(59,226,122,.18);color:var(--g2)}
+.stat.wait{background:rgba(243,200,91,.15);color:#f3c85b}
+.stat.off{background:rgba(157,181,177,.15);color:var(--mute)}
+.stat.bad{background:rgba(255,122,107,.15);color:#ffb3a9}
 </style>
 </head>
 <body>
 <div id="toast" role="status" aria-live="polite"></div>
-<header><div class="wrap"><span class="brand"><span class="g">GratisFX</span></span><span style="display:flex;gap:8px;align-items:center"><button type="button" id="instbtn" class="instb">Instalar app</button><span class="demo">Piloto</span></span></div></header>
+<header><div class="wrap"><span class="brand"><span class="g">GratisFX</span></span><span style="display:flex;gap:8px;align-items:center"><button type="button" id="instbtn" class="instb">Instalar app</button></span></div></header>
 <div id="lowbar" class="wrap" hidden><div class="card" style="border-color:#f3c85b"><b>Un recordatorio amable</b><p class="sub" id="lowtxt" style="margin-top:4px"></p><button class="btn ghost sm" id="lowack" style="margin-top:10px">Ya recargué mi cuenta</button></div></div>
 <main class="wrap">
 
@@ -203,7 +214,7 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 <script src="/config.js"></script>
 <script>
 var CFG = window.GFX || {};   /* los ajustes se editan en config.js, así este archivo no pisa tus cambios */
-var ONESIGNAL_APP_ID = CFG.ONESIGNAL_APP_ID || "32bd2bcd-4a75-451a-a1e0-9a467a4e1ba7";   /* App ID de OneSignal (no es secreto) */
+var ONESIGNAL_APP_ID = CFG.ONESIGNAL_APP_ID || "4c2bf446-0fc1-4127-ad3c-edc03ade3096";   /* App ID de OneSignal (no es secreto) */
 var SUPPORT_URL = CFG.SUPPORT_URL || "";   /* enlace de soporte (WhatsApp o Telegram) */
 var API = "https://www.moneymentors.pro/_functions/gfx";   /* dirección base de la API (paso 2) */
 var MK = {gold:"Oro", fx:"Divisas", idx:"Bolsa", crypto:"Crypto"};
@@ -236,28 +247,45 @@ function ago(ts){ var m = Math.round((Date.now()-ts)/6e4); return m<1?"ahora":m<
 function hhmm(ts){ return new Date(ts).toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"}); }
 function whenTxt(ts){ return "Hora local: " + new Date(ts).toLocaleString("es",{weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) + " &middot; " + ago(ts); }
 function lvBox(label, val, hit, type){
-  var cls = hit ? " hit-" + type : "", txt = {tp:"Alcanzado ", sl:"Tocó el SL ", be:"Cerró en BE "}[type] || "";
-  return "<span class='"+cls.trim()+"'>"+label+"<b>"+val+"</b>"+(hit ? "<em>"+txt+hhmm(hit)+"</em>" : "")+"</span>";
+  var cls = hit ? " hit-" + type : "", mark = {tp:"✓ ", sl:"✗ ", be:"BE "}[type] || "";
+  return "<span class='"+cls.trim()+"'>"+label+"<b>"+val+"</b>"+(hit ? "<em>"+mark+hhmm(hit)+"</em>" : "")+"</span>";
 }
 function tagTxt(t){ return t ? " &middot; " + (t.length>1 ? t.charAt(0)+t.slice(1).toLowerCase() : "Señal "+t) : ""; }
+function tpsDone(g){ var h = g.hits || {}; return ["tp1","tp2","tp3"].filter(function(k){ return h[k]; }).map(function(k){ return k.toUpperCase(); }); }
+function closeWhy(g){
+  var h = g.hits || {}, d = tpsDone(g);
+  if(h.sup) return "nueva señal";
+  if(h.sl) return d.length ? "SL tras "+d[d.length-1] : "SL";
+  if(h.be) return "BE";
+  return d.length ? d[d.length-1] : "";
+}
+function statusOf(g){
+  if(g.phase==="pending") return {txt:"Por programar", cls:"wait"};
+  var s = stage(g);
+  if(s===0) return {txt:"Activa", cls:"on"};
+  if(s===1) return {txt:"Objetivo logrado: "+tpsDone(g).join(", "), cls:"ok"};
+  var w = closeWhy(g);
+  return {txt:"Cerrado"+(w ? " &middot; "+w : ""), cls: ((g.hits||{}).sl && !tpsDone(g).length) ? "bad" : "off"};
+}
 function sigCard(g){
   var sidePill = g.side ? "<span class='pill "+(g.side==="Compra"?"buy":"sell")+"'>"+g.side+"</span>" : "";
   var pend = g.kind!=="prealert" && g.phase==="pending";
   var pill = g.kind==="prealert" ? (sidePill || "<span class='pill pre'>Pre-alerta</span>") : pend ? "<span class='pill pre'>"+(g.order||"Por programar")+"</span>" : sidePill;
   var head = "<div class='top'><span><b class='s'>"+g.s+"</b><span class='tag'>"+(MK[g.m]||"")+tagTxt(g.tag)+"</span></span>"+pill+"</div>";
   if(g.kind==="prealert") return "<div class='card sig pre'>"+head+"<div class='sub' style='margin-top:8px'><b style='color:var(--paper)'>Prepárate:</b> se está formando una señal en "+g.s+". En breve recibirás la señal con sus niveles.</div><div class='when'>"+whenTxt(g.ts)+"</div></div>";
-  var h = g.hits || {}, boxes = [lvBox(pend ? "Orden en" : "Entrada",g.e,h.be,"be"), lvBox("Stop loss",g.sl,h.sl,"sl"), lvBox("TP 1",g.t1,h.tp1,"tp"), lvBox("TP 2",g.t2,h.tp2,"tp")];
-  if(g.t3) boxes.push(lvBox("TP 3",g.t3,h.tp3,"tp"));
+  var st = statusOf(g), h = g.hits || {};
+  var boxes = [lvBox(pend ? "Orden en" : "Entrada",g.e,h.be,"be"), lvBox("SL",g.sl,h.sl,"sl"), lvBox("TP1",g.t1,h.tp1,"tp"), lvBox("TP2",g.t2,h.tp2,"tp")];
+  if(g.t3) boxes.push(lvBox("TP3",g.t3,h.tp3,"tp"));
   var note = pend ? "<div class='sub' style='margin-top:8px'><b style='color:var(--paper)'>Por programar:</b> coloca una orden "+(g.order||"pendiente")+" en "+g.e+". Se activa cuando el precio llegue a ese nivel; mientras tanto, no entres a mercado.</div>"
            : (g.order && g.actAt ? "<div class='sub' style='margin-top:8px'>Orden "+g.order+" activada a las "+hhmm(g.actAt)+": ya está en el mercado.</div>" : "");
-  return "<div class='card sig"+(pend?" pend":"")+"'>"+head+note+"<div class='lv'>"+boxes.join("")+"</div><div class='when'>"+whenTxt(g.ts)+(stage(g)===2 ? " &middot; <b>Cerrada</b>" : "")+"</div></div>";
+  return "<div class='card sig"+(pend?" pend":"")+"'>"+head+"<span class='stat "+st.cls+"'>"+st.txt+"</span>"+note+"<div class='lv' style='--n:"+boxes.length+"'>"+boxes.join("")+"</div><div class='when'>"+whenTxt(g.ts)+"</div></div>";
 }
-/* 0 = aún no toca TP ni SL (o está por programar), 1 = en curso (ya tocó algún TP), 2 = cerrada */
+/* 0 = activa (no ha tocado TP ni SL), 1 = objetivo logrado (ya tocó algún TP y sigue abierta), 2 = cerrada */
 function stage(g){
-  var h = g.hits || {}, ks = Object.keys(h);
-  if(!ks.length) return 0;
+  var h = g.hits || {}, tps = ["tp1","tp2","tp3"].some(function(k){ return h[k]; });
   var last = g.t3 ? "tp3" : g.t2 ? "tp2" : "tp1";
-  return (h.sl || h.be || h[last]) ? 2 : 1;
+  if(h.sl || h.be || h.closed || h.sup || h[last]) return 2;
+  return tps ? 1 : 0;
 }
 function feedList(){
   var now = Date.now(), seenPre = {};

@@ -138,7 +138,10 @@ function ago(ts){ if(!ts) return ""; var m = Math.round((Date.now()-new Date(ts)
 function left(ts){ var m = Math.round((ts-Date.now())/6e4); return m<=0 ? "vencido" : m<60 ? "en "+m+" min" : "en "+Math.floor(m/60)+" h "+(m%60)+" min"; }
 function errTxt(r){ return "error " + r.status + ((r.json && r.json.detail) ? ": " + r.json.detail : ""); }
 var MINBAL = 0;
-function hitsTxt(s){ var k = Object.keys(s.hits||{}); return k.length ? "<br>Resultados: "+k.map(function(x){ return x.toUpperCase()+" a las "+new Date(s.hits[x]).toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"}); }).join(" &middot; ") : ""; }
+function hitsTxt(s){
+  var NM = {tp1:"TP1", tp2:"TP2", tp3:"TP3", sl:"SL", be:"BE", closed:"Cerrada", sup:"Cerrada por señal nueva"}, k = Object.keys(s.hits||{});
+  return k.length ? "<br>Resultados: "+k.map(function(x){ return (NM[x]||x.toUpperCase())+" a las "+new Date(s.hits[x]).toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"}); }).join(" &middot; ") : "";
+}
 var ST = {pending:"Pendiente", approved:"Aprobada", rejected:"Rechazada", revoked:"Revocada"};
 
 function accountCard(a){

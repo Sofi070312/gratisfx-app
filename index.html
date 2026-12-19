@@ -104,6 +104,8 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 .stat.wait{background:rgba(243,200,91,.15);color:#f3c85b}
 .stat.off{background:rgba(157,181,177,.15);color:var(--mute)}
 .stat.bad{background:rgba(255,122,107,.15);color:#ffb3a9}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:.84rem;color:var(--mute);cursor:pointer}.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--g);flex:none}.lk{background:none;border:0;color:var(--g2);text-decoration:underline;font:inherit;cursor:pointer;padding:0}
+#dbody{color:var(--mute);font-size:.88rem;margin:10px 0}#dbody h3{font-size:1rem;color:var(--paper);margin:14px 0 2px}#dbody p{margin:6px 0}#dbody ul,#dbody ol{margin:6px 0 6px 20px}#dbody b{color:var(--paper)}
 </style>
 </head>
 <body>
@@ -120,6 +122,7 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
     <label for="em">Correo</label><input type="email" id="em" placeholder="tucorreo@email.com" autocomplete="email">
     <label for="ac">Número de cuenta MT5/MT4 del broker</label><input type="text" id="ac" inputmode="numeric" placeholder="Ej. 1234567">
     <div id="pinbox" hidden><label for="pin">PIN de acceso</label><input type="password" id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 dígitos"></div>
+    <label class="chk"><input type="checkbox" id="tc"><span>He leído y acepto los <button type="button" class="lk" data-doc="terminos">Términos y Condiciones</button>, la <button type="button" class="lk" data-doc="riesgos">Divulgación de Riesgos</button> y la <button type="button" class="lk" data-doc="privacidad">Política de Privacidad</button>.</span></label>
     <button class="btn" id="val">Validar mi cuenta</button>
     <p class="small" style="text-align:center;margin-top:12px"><a href="#" id="forgot" style="color:var(--g2)">¿Olvidaste tu PIN?</a></p>
     <div id="vmsg" aria-live="polite"></div>
@@ -180,9 +183,10 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
   <h2>Mi cuenta</h2>
   <div class="card"><div class="row"><span id="aem" class="sub"></span><span class="pill buy">Validada</span></div>
     <p class="sub" style="margin-top:6px">Cuenta del broker: <b id="aac" style="color:var(--paper)"></b></p>
-    <p class="sub">Plan: <b id="plan" style="color:var(--paper)">Señales GRATIS</b></p></div>
-  <div class="card"><b>También en Telegram</b><p class="sub">Recibe las mismas señales con Valentina.</p><a class="btn ghost sm" style="margin-top:10px" href="#">Conectar Telegram</a></div>
-  <div class="card"><b>Más herramientas</b><p class="sub">Scanners y GoldMoney, según el saldo de tu cuenta.</p><a class="btn ghost sm" style="margin-top:10px" href="#">Quiero saber más</a></div>
+    <p class="sub">Tu nivel: <b id="plan" style="color:var(--paper)">—</b></p></div>
+  <div class="card"><b>Tu nivel y tus herramientas</b>
+    <p class="sub" id="lvltxt" style="margin-top:4px"></p>
+    <a class="btn ghost sm" id="dashlink" target="_blank" rel="noopener" href="#" style="margin-top:10px">Ver mi dashboard</a></div>
   <button class="btn ghost" id="out">Cerrar sesión</button>
   <p class="small">Operar con CFDs, forex, oro y crypto conlleva un alto riesgo y puedes perder parte o todo tu capital. Las señales son informativas, no son asesoría financiera ni garantizan resultados.</p>
 </section>
@@ -193,6 +197,15 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
   <button data-v="prefs" aria-selected="false"><i>&#9881;</i>Preferencias</button>
   <button data-v="acct" aria-selected="false"><i>&#9786;</i>Cuenta</button>
 </div></nav>
+
+<div id="dmodal" class="imodal" hidden role="dialog" aria-modal="true" aria-labelledby="dttl">
+  <div class="ibox">
+    <button type="button" class="iclose" id="dclose" aria-label="Cerrar">&times;</button>
+    <h2 id="dttl" style="font-size:1.2rem;padding-right:28px"></h2>
+    <div id="dbody"></div>
+    <button type="button" class="btn" id="dok">Cerrar</button>
+  </div>
+</div>
 
 <div id="imodal" class="imodal" hidden role="dialog" aria-modal="true" aria-labelledby="ittl">
   <div class="ibox">
@@ -211,23 +224,24 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
   </div>
 </div>
 
+<script src="/legal.js"></script>
 <script src="/config.js"></script>
 <script>
 var CFG = window.GFX || {};   /* los ajustes se editan en config.js, así este archivo no pisa tus cambios */
 var ONESIGNAL_APP_ID = CFG.ONESIGNAL_APP_ID || "4c2bf446-0fc1-4127-ad3c-edc03ade3096";   /* App ID de OneSignal (no es secreto) */
-var SUPPORT_URL = CFG.SUPPORT_URL || "";   /* enlace de soporte (WhatsApp o Telegram) */
+var SUPPORT_URL = CFG.SUPPORT_URL || "";
+var DASH_URL = CFG.DASHBOARD_URL || "https://gfx.astropips.com/dashboard.html";   /* dashboard de niveles (se edita en config.js) */   /* enlace de soporte (WhatsApp o Telegram) */
 var API = "https://www.moneymentors.pro/_functions/gfx";   /* dirección base de la API (paso 2) */
 var MK = {gold:"Oro", fx:"Divisas", idx:"Bolsa", crypto:"Crypto"};
 var AS = [{s:"XAUUSD",m:"gold"},{s:"EURUSD",m:"fx"},{s:"GBPUSD",m:"fx"},{s:"USDJPY",m:"fx"},{s:"AUDUSD",m:"fx"},{s:"GBPJPY",m:"fx"},{s:"EURJPY",m:"fx"},{s:"NZDCAD",m:"fx"},{s:"GBPCAD",m:"fx"},{s:"AUDCAD",m:"fx"},{s:"GBPCHF",m:"fx"},{s:"EURGBP",m:"fx"},{s:"EURCHF",m:"fx"},{s:"EURCAD",m:"fx"},{s:"EURAUD",m:"fx"},{s:"EURNZD",m:"fx"},{s:"GBPAUD",m:"fx"},{s:"GBPNZD",m:"fx"},{s:"AUDJPY",m:"fx"},{s:"AUDCHF",m:"fx"},{s:"AUDNZD",m:"fx"},{s:"NZDJPY",m:"fx"},{s:"NZDCHF",m:"fx"},{s:"CADJPY",m:"fx"},{s:"CADCHF",m:"fx"},{s:"CHFJPY",m:"fx"},{s:"NZDUSD",m:"fx"},{s:"USDCAD",m:"fx"},{s:"USDCHF",m:"fx"},{s:"NAS100",m:"idx"},{s:"US30",m:"idx"},{s:"SPX500",m:"idx"},{s:"BTCUSD",m:"crypto"},{s:"ETHUSD",m:"crypto"}];
-var TIER = {free:"Señales GRATIS", scanners:"Scanners", goldmoney:"GoldMoney"};
 var VIEWS = ["login","pin","pending","signals","prefs","acct"];
 var $ = function(i){ return document.getElementById(i); };
 function defPrefs(){ return {off:{}, side:"both", push:false, snd:true, dnd:false, d1:"22:00", d2:"07:00", d3:"", d4:"", d5:"", d6:"", tz:0}; }
 var S = { user:null, status:"", tier:"free", sigs:[], seen:{}, base:false, p:defPrefs() };
 var filt = "all";
 
-function save(){ try{ localStorage.setItem("gfx_app2", JSON.stringify({user:S.user,status:S.status,tier:S.tier,p:S.p,sigs:S.sigs})); }catch(e){} }
-function load(){ try{ var x = JSON.parse(localStorage.getItem("gfx_app2")||"null"); if(x){ S.user=x.user; S.status=x.status||""; S.tier=x.tier||"free"; S.p=Object.assign(defPrefs(), x.p||{}); S.sigs=x.sigs||[]; } }catch(e){} }
+function save(){ try{ localStorage.setItem("gfx_app2", JSON.stringify({user:S.user,status:S.status,tier:S.tier,level:S.level,p:S.p,sigs:S.sigs})); }catch(e){} }
+function load(){ try{ var x = JSON.parse(localStorage.getItem("gfx_app2")||"null"); if(x){ S.user=x.user; S.status=x.status||""; S.tier=x.tier||"free"; S.level=x.level||0; S.p=Object.assign(defPrefs(), x.p||{}); S.sigs=x.sigs||[]; } }catch(e){} }
 function savePrefs(){ S.p.tz = new Date().getTimezoneOffset(); save(); clearTimeout(savePrefs.h); savePrefs.h = setTimeout(function(){ if(S.user) api("POST","prefs",{body:{token:S.user.token, prefs:S.p}}); }, 600); }
 
 async function api(method, route, o){
@@ -369,12 +383,24 @@ function renderLow(){
 $("lowack").onclick = async function(){ var r = await api("POST","recharged",{body:{token:S.user.token}}); if(r.status===200 && S.low){ S.low.ack = true; renderLow(); toast("Gracias, lo revisaremos."); } };
 setInterval(renderLow, 60000);
 function curView(){ return VIEWS.filter(function(x){ return !$("v-"+x).hidden; })[0]; }
+/* nivel de la persona: se muestra en Cuenta y se renueva al abrir esa pestaña */
+function renderLevel(){
+  var n = S.level || 0;
+  $("plan").textContent = n ? "Nivel " + n : "—";
+  $("lvltxt").textContent = n ? "Estás en el Nivel " + n + ". En tu dashboard ves todo lo que tienes desbloqueado y lo que te falta para llegar al siguiente nivel." : "En tu dashboard ves tus niveles y todo lo que tienes desbloqueado.";
+  $("dashlink").href = DASH_URL;
+}
+async function refreshLevel(){
+  if(!S.user) return;
+  var r = await api("GET","status",{q:{token:S.user.token}});
+  if(r.status===200 && r.json && r.json.level != null){ S.level = r.json.level; save(); renderLevel(); }
+}
 function show(v){
   VIEWS.forEach(function(x){ $("v-"+x).hidden = (x!==v); });
   $("nav").hidden = (v==="login" || v==="pin" || v==="pending");
   document.querySelectorAll("nav button").forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-v")===v); });
   if(v==="signals") renderFeed(); if(v==="prefs") renderPrefs();
-  if(v==="acct"){ $("aem").textContent=S.user.em; $("aac").textContent="••••"+S.user.ac.slice(-3); $("plan").textContent=TIER[S.tier]||TIER.free; }
+  if(v==="acct"){ $("aem").textContent=S.user.em; $("aac").textContent="••••"+S.user.ac.slice(-3); renderLevel(); refreshLevel(); }
   if(v==="pending"){
     var T = { pending:["Valentina está verificando tu cuenta","Esto puede tardar un poco. Esta pantalla se actualiza sola y entrarás en cuanto se verifique."],
               rejected:["Valentina no encontró tu cuenta en nuestro perfil","Te enviará las indicaciones y el documento para trasladarla. Cuando lo hagas, esta pantalla se actualizará sola."],
@@ -406,7 +432,7 @@ var CLOSED = "Tu sesión se cerró: entraste desde otro dispositivo o tu acceso 
 
 /* ---- datos reales ---- */
 function applyStatus(j, withPrefs){
-  S.status = j.status; S.tier = j.tier || "free";
+  S.status = j.status; S.tier = j.tier || "free"; S.level = j.level || 0;
   if(withPrefs && j.prefs && Object.keys(j.prefs).length) S.p = Object.assign(defPrefs(), j.prefs);
   if(j.uid && S.user) S.user.uid = j.uid;
   S.needPin = !!j.needPin; S.reason = j.reason || ""; S.min = j.min || 0; S.bal = (j.balance == null) ? null : j.balance; S.low = j.low || null; save(); syncPush();
@@ -473,7 +499,7 @@ $("val").onclick = async function(){
   if(ac.length<5){ m.innerHTML="<div class='msg warn'>Escribe tu número de cuenta (5 cifras o más).</div>"; return; }
   m.innerHTML="<div class='msg'>Enviando tu cuenta...</div>"; $("val").disabled=true;
   var src = ""; try{ src = new URLSearchParams(location.search).get("s") || ""; }catch(e){}
-  var r = await api("POST","register",{body:{email:em, account:ac, pin:$("pin").value, source:src || "app"}});
+  var r = await api("POST","register",{body:{email:em, account:ac, pin:$("pin").value, source:src || "app", accept:$("tc").checked}});
   $("val").disabled=false;
   if(r.status===200 && r.json && r.json.token){
     S.user = {em:em, ac:ac, token:r.json.token, uid:r.json.uid}; S.seen={}; S.base=false; m.innerHTML=""; applyStatus(r.json, true);
@@ -483,6 +509,7 @@ $("val").onclick = async function(){
     $("pinbox").hidden=false; m.innerHTML="<div class='msg warn'>PIN incorrecto. Te quedan "+r.json.left+" intento(s).</div>";
   } else if(r.status===429){
     $("pinbox").hidden=false; m.innerHTML="<div class='msg warn'>Demasiados intentos. Espera "+((r.json && r.json.minutes) || 15)+" minutos o pulsa «¿Olvidaste tu PIN?».</div>";
+  } else if(r.status===409 && r.json && r.json.error==="terminos"){ m.innerHTML="<div class='msg warn'>Marca la casilla para aceptar los documentos y vuelve a pulsar «Validar mi cuenta».</div>"; $("tc").focus();
   } else if(r.status===409){ m.innerHTML="<div class='msg warn'>Esa cuenta ya está registrada con otro correo. Usa el correo con el que la registraste.</div>";
   } else if(r.status===0){ m.innerHTML="<div class='msg warn'>No se pudo conectar. Revisa tu internet e inténtalo de nuevo.</div>";
   } else { m.innerHTML="<div class='msg warn'>Ocurrió un error. Inténtalo de nuevo en unos minutos.</div>"; }
@@ -602,6 +629,18 @@ $("icopy").onclick = function(){
 };
 if(isStandalone()){ $("instbtn").hidden = true; $("instbtn2").hidden = true; }
 $("supbtn").href = SUPPORT_URL || "#";
+
+/* ---- documentos legales: se ven solo al tocar el enlace ---- */
+function openDoc(k){
+  var d = window.GFX_LEGAL && GFX_LEGAL.docs[k];
+  if(!d){ toast("No se pudo cargar el documento."); return; }
+  $("dttl").textContent = d.titulo; $("dbody").innerHTML = d.html; $("dmodal").hidden = false; $("dmodal").querySelector(".ibox").scrollTop = 0; $("dclose").focus({preventScroll:true});
+}
+function closeDoc(){ $("dmodal").hidden = true; }
+document.querySelectorAll("[data-doc]").forEach(function(b){ b.onclick = function(){ openDoc(b.getAttribute("data-doc")); }; });
+$("dclose").onclick = closeDoc; $("dok").onclick = closeDoc;
+$("dmodal").addEventListener("click", function(e){ if(e.target===$("dmodal")) closeDoc(); });
+document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeDoc(); });
 
 boot();
 </script>

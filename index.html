@@ -228,7 +228,7 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 <script src="/config.js"></script>
 <script>
 var CFG = window.GFX || {};   /* los ajustes se editan en config.js, así este archivo no pisa tus cambios */
-var ONESIGNAL_APP_ID = CFG.ONESIGNAL_APP_ID || "32bd2bcd-4a75-451a-a1e0-9a467a4e1ba7";   /* App ID de OneSignal (no es secreto) */
+var ONESIGNAL_APP_ID = CFG.ONESIGNAL_APP_ID || "4c2bf446-0fc1-4127-ad3c-edc03ade3096";   /* App ID de OneSignal (no es secreto) */
 var SUPPORT_URL = CFG.SUPPORT_URL || "";
 var DASH_URL = CFG.DASHBOARD_URL || "https://gfx.astropips.com/dashboard.html";   /* dashboard de niveles (se edita en config.js) */   /* enlace de soporte (WhatsApp o Telegram) */
 var API = "https://www.moneymentors.pro/_functions/gfx";   /* dirección base de la API (paso 2) */
@@ -497,6 +497,7 @@ $("val").onclick = async function(){
   var em=$("em").value.trim().toLowerCase(), ac=$("ac").value.replace(/\D/g,""), m=$("vmsg");
   if(!/^\S+@\S+\.\S+$/.test(em)){ m.innerHTML="<div class='msg warn'>Escribe un correo válido.</div>"; return; }
   if(ac.length<5){ m.innerHTML="<div class='msg warn'>Escribe tu número de cuenta (5 cifras o más).</div>"; return; }
+  if(!$("tc").checked){ m.innerHTML="<div class='msg warn'>Marca la casilla para aceptar los documentos y poder continuar.</div>"; $("tc").focus(); return; }
   m.innerHTML="<div class='msg'>Enviando tu cuenta...</div>"; $("val").disabled=true;
   var src = ""; try{ src = new URLSearchParams(location.search).get("s") || ""; }catch(e){}
   var r = await api("POST","register",{body:{email:em, account:ac, pin:$("pin").value, source:src || "app", accept:$("tc").checked}});

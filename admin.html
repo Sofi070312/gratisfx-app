@@ -64,6 +64,7 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
   <button data-v="accounts" aria-selected="false">Cuentas</button>
   <button data-v="signals" aria-selected="false">Señales</button>
   <button data-v="verify" aria-selected="false">Verificación</button>
+  <button data-v="subib" aria-selected="false">Sub-IB</button>
   <button data-v="inbox" aria-selected="false">Entrantes<span class="cnt" id="cin" hidden>0</span></button>
   <button data-v="stats" aria-selected="false">Resumen</button>
 </div></nav>
@@ -113,6 +114,21 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
       <div class="acts"><button class="gh" id="intref">Actualizar</button></div>
       <div id="intl"></div></div>
   </section>
+  <section class="view" id="v-subib" hidden>
+    <div class="card"><h2 style="font-size:1.1rem">Sub-IB</h2>
+      <p class="sub">Cada sub-IB comparte tu página con su código, por ejemplo <b>tusitio/?ref=juan</b>. Al pulsar «Crear mi cuenta», la persona va al enlace de referido de OneRoyal de ese sub-IB. Si el código no existe o está inactivo, se usa tu enlace principal. «Personas» cuenta a quienes entraron al dashboard llegando con su código.</p>
+      <label for="sb_code">Código (letras minúsculas, números, - o _)</label><input id="sb_code" placeholder="juan" autocomplete="off">
+      <label for="sb_name">Nombre visible (lo ve quien entra con su enlace, por ejemplo «Te recomienda: Juan»)</label><input id="sb_name" placeholder="Juan" autocomplete="off">
+      <label for="sb_link">Enlace de referido de OneRoyal del sub-IB</label><input id="sb_link" placeholder="https://..." autocomplete="off">
+      <label for="sb_acc">Número de cuenta del sub-IB en OneRoyal (opcional: así ve su enlace para compartir en su dashboard)</label><input id="sb_acc" inputmode="numeric" autocomplete="off">
+      <label for="sb_bot">Enlace de Telegram con código (opcional, si Valentina lo entiende)</label><input id="sb_bot" placeholder="https://t.me/..." autocomplete="off">
+      <label for="sb_parent">Es sub-IB de (código del padre, opcional)</label><input id="sb_parent" autocomplete="off">
+      <label for="sb_active">Estado</label><select id="sb_active"><option value="1">Activo</option><option value="0">Inactivo</option></select>
+      <div class="acts"><button id="sb_save">Guardar sub-IB</button><button class="gh" id="sb_clear">Limpiar</button></div>
+      <div id="sb_msg"></div></div>
+    <div class="card"><div class="row"><h2 style="font-size:1.1rem">Lista de sub-IB</h2><button class="gh" id="sb_ref">Actualizar</button></div>
+      <div id="sbl"></div></div>
+  </section>
   <section class="view" id="v-inbox" hidden>
     <div class="card"><h2 style="font-size:1.1rem">Fuentes de señales</h2>
       <p class="sub">Cada scanner tiene un nombre: el valor de <b>src=</b> en su dirección. Mientras no actives la publicación automática, sus señales esperan tu revisión.</p><div id="srcs"></div></div>
@@ -121,6 +137,7 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
 </div>
 </div>
 
+<script src="/config.js"></script>
 <script>
 var API = "https://www.moneymentors.pro/_functions/gfx";
 var $ = function(i){ return document.getElementById(i); };
@@ -224,10 +241,36 @@ async function loadIntentos(){
   $("intl").innerHTML = rows ? "<table><tr><th>Correo</th><th>Cuenta</th><th>Motivo</th><th>Veces</th><th>Último intento</th></tr>"+rows+"</table>" : "<div class='sub' style='margin-top:8px'>Todavía no hay intentos sin validar.</div>";
 }
 $("intref").onclick = loadIntentos;
+var SB = [], LANDING = (window.GFX && GFX.LANDING_URL) || "https://gfx.astropips.com/";
+function sbLink(code){ return LANDING.replace(/\/?$/, "/") + "?ref=" + code; }
+function sbClear(){ ["sb_code","sb_name","sb_link","sb_acc","sb_bot","sb_parent"].forEach(function(k){ $(k).value = ""; }); $("sb_active").value = "1"; $("sb_code").disabled = false; $("sb_msg").innerHTML = ""; }
+async function loadSubib(){
+  var r = await api("GET","admin_subib");
+  if(r.status!==200){ $("sbl").innerHTML = "<div class='sub' style='color:var(--bad)'>No se pudo leer ("+esc(errTxt(r))+"). ¿Creaste la colección SubIB y actualizaste gfx-api.js en Wix?</div>"; return; }
+  SB = r.json.items;
+  var rows = SB.map(function(i,n){
+    return "<tr><td><b>"+esc(i.code)+"</b></td><td>"+esc(i.name)+"</td><td>"+(i.users==null ? "—" : i.users)+"</td><td>"+(i.active ? "<b style='color:var(--g2)'>Activo</b>" : "<span style='color:var(--warn)'>Inactivo</span>")+"</td><td><div class='acts' style='margin:0'><button class='gh' data-a='copy' data-n='"+n+"'>Copiar enlace</button><button class='gh' data-a='edit' data-n='"+n+"'>Editar</button><button class='gh' data-a='tog' data-n='"+n+"'>"+(i.active ? "Desactivar" : "Activar")+"</button><button class='no' data-a='del' data-n='"+n+"'>Eliminar</button></div></td></tr>";
+  }).join("");
+  $("sbl").innerHTML = rows ? "<table><tr><th>Código</th><th>Nombre</th><th>Personas</th><th>Estado</th><th></th></tr>"+rows+"</table>" : "<div class='sub' style='margin-top:8px'>Todavía no hay sub-IB. Crea el primero arriba.</div>";
+  $("sbl").querySelectorAll("button[data-a]").forEach(function(b){ b.onclick = function(){ subibAction(b.getAttribute("data-a"), SB[+b.getAttribute("data-n")]); }; });
+}
+async function subibAction(a, it){
+  if(a==="copy"){ var u = sbLink(it.code); try{ await navigator.clipboard.writeText(u); toast("Enlace copiado: "+u); }catch(e){ prompt("Copia este enlace:", u); } return; }
+  if(a==="edit"){ $("sb_code").value = it.code; $("sb_code").disabled = true; $("sb_name").value = it.name; $("sb_link").value = it.link; $("sb_acc").value = it.account; $("sb_bot").value = it.bot; $("sb_parent").value = it.parent; $("sb_active").value = it.active ? "1" : "0"; $("sb_msg").innerHTML = ""; window.scrollTo(0,0); return; }
+  if(a==="tog"){ var r = await api("POST","admin_subib_save",{body:{code:it.code,name:it.name,link:it.link,bot:it.bot,account:it.account,parent:it.parent,active:!it.active}}); if(r.status===200) loadSubib(); else toast("No se pudo cambiar el estado ("+errTxt(r)+")"); return; }
+  if(a==="del"){ if(!confirm("¿Eliminar el sub-IB «"+it.code+"»? Su enlace dejará de funcionar y se usará tu enlace principal.")) return; var d = await api("POST","admin_subib_remove",{body:{code:it.code}}); if(d.status===200){ toast("Sub-IB eliminado"); loadSubib(); } else toast("No se pudo eliminar ("+errTxt(d)+")"); }
+}
+$("sb_save").onclick = async function(){
+  var body = {code:$("sb_code").value, name:$("sb_name").value, link:$("sb_link").value, account:$("sb_acc").value, bot:$("sb_bot").value, parent:$("sb_parent").value, active:$("sb_active").value==="1"};
+  var r = await api("POST","admin_subib_save",{body:body});
+  var M = {codigo_invalido:"El código solo puede tener letras minúsculas, números, - o _ (de 2 a 30).", enlace_invalido:"El enlace debe empezar por https:// y ser de OneRoyal.", bot_invalido:"El enlace de Telegram debe ser https://t.me/...", padre_invalido:"El código del padre no es válido."};
+  if(r.status===200){ toast("Sub-IB guardado"); sbClear(); loadSubib(); } else $("sb_msg").innerHTML = "<div style='color:var(--bad);margin-top:8px'>"+esc((r.json && M[r.json.error]) || errTxt(r))+"</div>";
+};
+$("sb_clear").onclick = sbClear; $("sb_ref").onclick = loadSubib;
 function show(v){
-  view = v; ["pending","accounts","signals","verify","inbox","stats"].forEach(function(x){ $("v-"+x).hidden = (x!==v); });
+  view = v; ["pending","accounts","signals","verify","subib","inbox","stats"].forEach(function(x){ $("v-"+x).hidden = (x!==v); });
   document.querySelectorAll("nav button").forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-v")===v); });
-  if(v==="pending") loadPending(); if(v==="accounts") loadAccounts(); if(v==="signals") loadSignals(); if(v==="stats") loadStats(); if(v==="verify"){ loadCfg(); loadIntentos(); } if(v==="inbox") loadInbox();
+  if(v==="pending") loadPending(); if(v==="accounts") loadAccounts(); if(v==="signals") loadSignals(); if(v==="stats") loadStats(); if(v==="verify"){ loadCfg(); loadIntentos(); } if(v==="subib") loadSubib(); if(v==="inbox") loadInbox();
 }
 document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){ show(b.getAttribute("data-v")); }; });
 $("q").oninput = function(){ clearTimeout($("q").h); $("q").h = setTimeout(loadAccounts, 350); }; $("fs").onchange = loadAccounts;

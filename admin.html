@@ -120,7 +120,7 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
       <label for="sb_code">Código (letras minúsculas, números, - o _)</label><input id="sb_code" placeholder="juan" autocomplete="off">
       <label for="sb_name">Nombre visible (lo ve quien entra con su enlace, por ejemplo «Te recomienda: Juan»)</label><input id="sb_name" placeholder="Juan" autocomplete="off">
       <label for="sb_link">Enlace de referido de OneRoyal del sub-IB</label><input id="sb_link" placeholder="https://..." autocomplete="off">
-      <label for="sb_acc">Número de cuenta del sub-IB en OneRoyal (opcional: así ve su enlace para compartir en su dashboard)</label><input id="sb_acc" inputmode="numeric" autocomplete="off">
+      <label for="sb_acc">Número de cuenta del sub-IB en OneRoyal (obligatorio: con ella entra a su dashboard y ve su enlace para compartir)</label><input id="sb_acc" inputmode="numeric" autocomplete="off">
       <label for="sb_bot">Enlace de Telegram con código (opcional, si Valentina lo entiende)</label><input id="sb_bot" placeholder="https://t.me/..." autocomplete="off">
       <label for="sb_parent">Es sub-IB de (código del padre, opcional)</label><input id="sb_parent" autocomplete="off">
       <label for="sb_active">Estado</label><select id="sb_active"><option value="1">Activo</option><option value="0">Inactivo</option></select>
@@ -249,9 +249,9 @@ async function loadSubib(){
   if(r.status!==200){ $("sbl").innerHTML = "<div class='sub' style='color:var(--bad)'>No se pudo leer ("+esc(errTxt(r))+"). ¿Creaste la colección SubIB y actualizaste gfx-api.js en Wix?</div>"; return; }
   SB = r.json.items;
   var rows = SB.map(function(i,n){
-    return "<tr><td><b>"+esc(i.code)+"</b></td><td>"+esc(i.name)+"</td><td>"+(i.users==null ? "—" : i.users)+"</td><td>"+(i.active ? "<b style='color:var(--g2)'>Activo</b>" : "<span style='color:var(--warn)'>Inactivo</span>")+"</td><td><div class='acts' style='margin:0'><button class='gh' data-a='copy' data-n='"+n+"'>Copiar enlace</button><button class='gh' data-a='edit' data-n='"+n+"'>Editar</button><button class='gh' data-a='tog' data-n='"+n+"'>"+(i.active ? "Desactivar" : "Activar")+"</button><button class='no' data-a='del' data-n='"+n+"'>Eliminar</button></div></td></tr>";
+    return "<tr><td><b>"+esc(i.code)+"</b></td><td>"+esc(i.name)+"</td><td>"+(i.users==null ? "—" : i.users)+"</td><td>"+(i.active ? "<b style='color:var(--g2)'>Activo</b>" : "<span style='color:var(--warn)'>Inactivo</span>")+"</td><td>"+(i.inCsv ? "Sí" : (i.account ? "<span style='color:var(--warn)'>No: su cuenta aún no está en tu CSV</span>" : "<span style='color:var(--warn)'>No: falta su cuenta</span>"))+"</td><td><div class='acts' style='margin:0'><button class='gh' data-a='copy' data-n='"+n+"'>Copiar enlace</button><button class='gh' data-a='edit' data-n='"+n+"'>Editar</button><button class='gh' data-a='tog' data-n='"+n+"'>"+(i.active ? "Desactivar" : "Activar")+"</button><button class='no' data-a='del' data-n='"+n+"'>Eliminar</button></div></td></tr>";
   }).join("");
-  $("sbl").innerHTML = rows ? "<table><tr><th>Código</th><th>Nombre</th><th>Personas</th><th>Estado</th><th></th></tr>"+rows+"</table>" : "<div class='sub' style='margin-top:8px'>Todavía no hay sub-IB. Crea el primero arriba.</div>";
+  $("sbl").innerHTML = rows ? "<table><tr><th>Código</th><th>Nombre</th><th>Personas</th><th>Estado</th><th>Ve su enlace en el dashboard</th><th></th></tr>"+rows+"</table>" : "<div class='sub' style='margin-top:8px'>Todavía no hay sub-IB. Crea el primero arriba.</div>";
   $("sbl").querySelectorAll("button[data-a]").forEach(function(b){ b.onclick = function(){ subibAction(b.getAttribute("data-a"), SB[+b.getAttribute("data-n")]); }; });
 }
 async function subibAction(a, it){
@@ -263,8 +263,13 @@ async function subibAction(a, it){
 $("sb_save").onclick = async function(){
   var body = {code:$("sb_code").value, name:$("sb_name").value, link:$("sb_link").value, account:$("sb_acc").value, bot:$("sb_bot").value, parent:$("sb_parent").value, active:$("sb_active").value==="1"};
   var r = await api("POST","admin_subib_save",{body:body});
-  var M = {codigo_invalido:"El código solo puede tener letras minúsculas, números, - o _ (de 2 a 30).", enlace_invalido:"El enlace debe empezar por https:// y ser de OneRoyal.", bot_invalido:"El enlace de Telegram debe ser https://t.me/...", padre_invalido:"El código del padre no es válido."};
-  if(r.status===200){ toast("Sub-IB guardado"); sbClear(); loadSubib(); } else $("sb_msg").innerHTML = "<div style='color:var(--bad);margin-top:8px'>"+esc((r.json && M[r.json.error]) || errTxt(r))+"</div>";
+  var M = {codigo_invalido:"El código solo puede tener letras minúsculas, números, - o _ (de 2 a 30).", enlace_invalido:"El enlace debe empezar por https:// y ser de OneRoyal.", bot_invalido:"El enlace de Telegram debe ser https://t.me/...", padre_invalido:"El código del padre no es válido.", cuenta_invalida:"Escribe el número de cuenta del sub-IB en OneRoyal (solo dígitos, 5 o más).", cuenta_repetida:"Esa cuenta ya está asignada a otro sub-IB."};
+  if(r.status===200){
+    var u = sbLink(String(body.code).trim().toLowerCase()); toast("Sub-IB guardado"); sbClear();
+    $("sb_msg").innerHTML = "<div style='margin-top:10px;padding:12px;border:1px solid var(--g);border-radius:10px'><b>Listo.</b> Enlace para compartir:<br><b style='overflow-wrap:anywhere'>"+esc(u)+"</b><div class='acts'><button class='gh' id='sb_cp'>Copiar enlace</button></div><span class='sub'>Envíaselo, o dile que entre a su dashboard con su correo y su número de cuenta: allí lo verá con botones para copiar y compartir.</span></div>";
+    $("sb_cp").onclick = async function(){ try{ await navigator.clipboard.writeText(u); toast("Enlace copiado"); }catch(e){ prompt("Copia este enlace:", u); } };
+    loadSubib();
+  } else $("sb_msg").innerHTML = "<div style='color:var(--bad);margin-top:8px'>"+esc((r.json && M[r.json.error]) || errTxt(r))+"</div>";
 };
 $("sb_clear").onclick = sbClear; $("sb_ref").onclick = loadSubib;
 function show(v){

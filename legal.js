@@ -82,7 +82,7 @@ terminos: { titulo: "Términos y Condiciones", html: `
 ` },
 
 riesgos: { titulo: "Divulgación de Riesgos", html: `
-<p><b>Versión 1.0 · Vigente desde el 18 de diciembre de 2026 · gratisfx.com</b></p>
+<p><b>Versión 1.0 · Vigente desde el 20 de diciembre de 2026 · gratisfx.com</b></p>
 
 <p><b>ADVERTENCIA GENERAL: operar en los mercados financieros implica un riesgo elevado de pérdida de capital.</b></p>
 <p>Los mercados de Forex, CFD, materias primas, índices, criptomonedas y otros instrumentos pueden moverse de forma brusca e imprevisible. El apalancamiento puede aumentar tanto las ganancias como las pérdidas. El usuario puede perder parte o la totalidad del capital destinado a operar y, según el instrumento, el contrato y la protección aplicable, incluso podría perder más que su depósito inicial. No existe garantía de rentabilidad.</p>
@@ -153,7 +153,7 @@ riesgos: { titulo: "Divulgación de Riesgos", html: `
 ` },
 
 privacidad: { titulo: "Política de Privacidad", html: `
-<p><b>Versión 1.0 · Vigente desde el 18 de diciembre de 2026 · gratisfx.com</b></p>
+<p><b>Versión 1.0 · Vigente desde el 20 de diciembre de 2026 · gratisfx.com</b></p>
 
 <h3>1. Introducción</h3>
 <p>Esta política explica qué datos personales trata GratisFX, para qué los usa, con quién los comparte, cuánto tiempo los conserva y qué derechos tiene el usuario. Está dirigida a usuarios de distintos países y se interpreta conforme a las normas de protección de datos aplicables en cada jurisdicción. Al marcar la casilla de aceptación, el usuario declara haberla leído.</p>

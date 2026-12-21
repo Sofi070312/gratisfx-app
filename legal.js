@@ -1,10 +1,10 @@
 /* GratisFX · documentos legales (versión 1.0)
    Se usa en: dashboard.html, legal.html (repositorio de la página) y en el index.html de la app (repositorio de la app).
    Para actualizar un documento: edita este archivo, copia el mismo archivo en los dos repositorios y sube VERSION
-   (también TERMS_VERSION en gfx-dash.js y gfx-api.js). Los textos entre [CORCHETES] se completan antes de publicar. */
+   (también TERMS_VERSION en gfx-dash.js y gfx-api.js). */
 window.GFX_LEGAL = {
   version: "1.0",
-  fecha: "18 de diciembre de 2026",
+  fecha: "20 de diciembre de 2026",
   docs: {
 
 terminos: { titulo: "Términos y Condiciones", html: `
@@ -15,7 +15,7 @@ terminos: { titulo: "Términos y Condiciones", html: `
 <p>Al marcar la casilla de aceptación y entrar, el usuario declara que tuvo acceso a estos Términos, a la <b>Divulgación de Riesgos</b> y a la <b>Política de Privacidad</b>, que los leyó y que los acepta como un solo conjunto. Si no está de acuerdo, no debe usar los servicios.</p>
 
 <h3>2. Qué es GratisFX</h3>
-<p>GratisFX es una plataforma tecnológica que ofrece información, alertas, herramientas y contenido educativo sobre los mercados financieros. Sus servicios pueden incluir señales de trading, escáneres de mercado, calculadoras, educación, notificaciones, funciones de ejecución asistida o automatización (cuando estén disponibles e identificadas) y acceso a canales como Telegram.</p>
+<p>GratisFX es una plataforma tecnológica que ofrece información, alertas, herramientas y contenido educativo sobre los mercados financieros. Sus servicios pueden incluir señales de trading, escáneres de mercado, calculadoras, educación, notificaciones, funciones de ejecución asistida o automatización (cuando estén disponibles e identificadas) y acceso a canales de comunicación, como grupos de mensajería.</p>
 <p>GratisFX <b>no es un broker</b>, no es una entidad financiera, no gestiona dinero de terceros y no presta asesoría financiera personalizada. El contenido es informativo y educativo.</p>
 
 <h3>3. Requisitos de acceso</h3>
@@ -74,11 +74,11 @@ terminos: { titulo: "Términos y Condiciones", html: `
 <h3>15. Cambios en estos Términos</h3>
 <p>GratisFX puede actualizar estos Términos por cambios en sus servicios, su modelo comercial o la ley. Las nuevas versiones se publicarán en el sitio oficial y, cuando sea necesario, se pedirá una nueva aceptación para seguir usando los servicios.</p>
 
-<h3>16. Legislación aplicable y jurisdicción</h3>
-<p>Estos Términos se interpretan conforme a las normas imperativas de la jurisdicción que corresponda a la relación entre GratisFX y el usuario. Nada en ellos priva al usuario de los derechos irrenunciables que le reconozca la ley aplicable. La entidad operadora, su domicilio y el mecanismo de resolución de controversias son los indicados en la sección de contacto.</p>
+<h3>16. Legislación aplicable</h3>
+<p>Estos Términos se interpretan conforme a las normas imperativas de la jurisdicción que corresponda a la relación entre GratisFX y el usuario. Nada en ellos priva al usuario de los derechos irrenunciables que le reconozca la ley aplicable.</p>
 
 <h3>17. Contacto</h3>
-<p><b>GratisFX</b> · gratisfx.com<br>Entidad operadora: [NOMBRE LEGAL DE LA EMPRESA] · País: [PAÍS] · Domicilio: [DIRECCIÓN]<br>Soporte: [CORREO OFICIAL DE SOPORTE]</p>
+<p><b>GratisFX</b> · gratisfx.com<br>Para consultas sobre estos Términos o sobre tu acceso, usa los canales de soporte disponibles en la plataforma.</p>
 ` },
 
 riesgos: { titulo: "Divulgación de Riesgos", html: `
@@ -159,7 +159,7 @@ privacidad: { titulo: "Política de Privacidad", html: `
 <p>Esta política explica qué datos personales trata GratisFX, para qué los usa, con quién los comparte, cuánto tiempo los conserva y qué derechos tiene el usuario. Está dirigida a usuarios de distintos países y se interpreta conforme a las normas de protección de datos aplicables en cada jurisdicción. Al marcar la casilla de aceptación, el usuario declara haberla leído.</p>
 
 <h3>2. Responsable del tratamiento</h3>
-<p>Marca comercial: GratisFX · Entidad: [NOMBRE LEGAL DE LA EMPRESA] · País: [PAÍS] · Domicilio: [DIRECCIÓN] · Sitio: gratisfx.com · Privacidad: [CORREO OFICIAL DE PRIVACIDAD].</p>
+<p>Marca comercial: GratisFX · Sitio: gratisfx.com. Para consultas sobre privacidad, usa los canales de soporte disponibles en la plataforma.</p>
 <p>GratisFX decide cómo y para qué trata los datos que recopila directamente. Los brokers aliados y otros proveedores pueden tratar, de forma independiente, los datos que ellos mismos recopilen.</p>
 
 <h3>3. Datos que tratamos</h3>
@@ -169,7 +169,7 @@ privacidad: { titulo: "Política de Privacidad", html: `
 <p><b>Aceptación de documentos:</b> versión aceptada, fecha y hora, dirección IP y navegador.</p>
 <p><b>Preferencias y notificaciones:</b> mercados y activos elegidos, horarios de "no molestar" e identificador del dispositivo para enviar notificaciones push.</p>
 <p><b>Datos técnicos:</b> dirección IP, tipo de dispositivo, sistema operativo, navegador, fecha y hora de acceso, registros de actividad y errores.</p>
-<p><b>Comunicaciones:</b> consultas a soporte y, si te unes al canal de Telegram, tu identificador de Telegram. Si tú los proporcionas al contactarnos, también tu nombre, teléfono o país.</p>
+<p><b>Comunicaciones:</b> consultas a soporte y, si te unes a un canal de mensajería de GratisFX, tu identificador en ese canal. Si tú los proporcionas al contactarnos, también tu nombre, teléfono o país.</p>
 <p>GratisFX <b>no</b> solicita ni almacena la contraseña de tu cuenta de trading ni credenciales que permitan mover tus fondos.</p>
 
 <h3>4. Para qué usamos los datos</h3>
@@ -191,7 +191,7 @@ privacidad: { titulo: "Política de Privacidad", html: `
 <p>Según el servicio y la jurisdicción, tratamos tus datos con base en: tu consentimiento; la ejecución de los servicios que solicitas; el cumplimiento de obligaciones legales; los intereses legítimos de GratisFX o de terceros que no prevalezcan sobre tus derechos; y la prevención de fraude y la seguridad de la plataforma. Cuando una actividad requiera un consentimiento específico, lo pediremos por separado.</p>
 
 <h3>7. Con quién compartimos los datos</h3>
-<p><b>Proveedores tecnológicos</b> que prestan servicios de alojamiento y bases de datos (por ejemplo, Wix), distribución del sitio, notificaciones push (por ejemplo, OneSignal), mensajería (Telegram), seguridad y analítica. <b>Brokers aliados</b>, solo lo estrictamente necesario para validar la vinculación, administrar beneficios o cumplir los acuerdos comerciales. <b>Autoridades competentes</b>, cuando exista una obligación legal u orden válida.</p>
+<p><b>Proveedores tecnológicos</b> que prestan servicios de alojamiento, bases de datos, distribución del sitio, notificaciones, mensajería, seguridad y analítica. <b>Brokers aliados</b>, solo lo estrictamente necesario para validar la vinculación, administrar beneficios o cumplir los acuerdos comerciales. <b>Autoridades competentes</b>, cuando exista una obligación legal u orden válida.</p>
 <p>GratisFX no vende bases de datos personales.</p>
 
 <h3>8. Transferencias internacionales</h3>
@@ -204,7 +204,7 @@ privacidad: { titulo: "Política de Privacidad", html: `
 <p>Aplicamos medidas técnicas, administrativas y organizativas razonables contra accesos no autorizados, pérdida, alteración, divulgación o destrucción: controles de acceso, PIN cifrado, límites de intentos, sesiones controladas y monitoreo. Ningún sistema ofrece seguridad absoluta. Protege tu PIN, no lo compartas y avísanos de cualquier actividad sospechosa.</p>
 
 <h3>11. Tus derechos</h3>
-<p>Según la ley aplicable, puedes: conocer qué datos tratamos; acceder a ellos; corregirlos; solicitar su eliminación cuando proceda; limitar u oponerte a ciertos tratamientos; retirar tu consentimiento cuando el tratamiento se base en él; pedir la portabilidad cuando corresponda; y presentar una reclamación ante la autoridad de protección de datos competente. Estos derechos pueden tener excepciones y obligaciones de conservación. Escríbenos a [CORREO OFICIAL DE PRIVACIDAD].</p>
+<p>Según la ley aplicable, puedes: conocer qué datos tratamos; acceder a ellos; corregirlos; solicitar su eliminación cuando proceda; limitar u oponerte a ciertos tratamientos; retirar tu consentimiento cuando el tratamiento se base en él; pedir la portabilidad cuando corresponda; y presentar una reclamación ante la autoridad de protección de datos competente. Estos derechos pueden tener excepciones y obligaciones de conservación. Puedes ejercerlos a través de los canales de soporte disponibles en la plataforma.</p>
 
 <h3>12. Almacenamiento en el navegador y cookies</h3>
 <p>Usamos almacenamiento del navegador para mantener tu sesión, recordar preferencias y hacer funcionar la aplicación y las notificaciones. Si en el futuro incorporamos analítica o publicidad, lo informaremos y, cuando la ley lo exija, pediremos tu consentimiento antes de usar elementos no esenciales. Puedes administrar estos datos desde la configuración de tu navegador.</p>
@@ -216,7 +216,7 @@ privacidad: { titulo: "Política de Privacidad", html: `
 <p>Podemos actualizar esta política por cambios tecnológicos, operativos, comerciales o legales. La versión vigente estará disponible en nuestro sitio con su fecha, y si el cambio lo requiere, pediremos una nueva aceptación.</p>
 
 <h3>15. Contacto</h3>
-<p><b>GratisFX</b> · gratisfx.com · Entidad responsable: [NOMBRE LEGAL DE LA EMPRESA] · Privacidad: [CORREO OFICIAL DE PRIVACIDAD]</p>
+<p><b>GratisFX</b> · gratisfx.com · Para consultas de privacidad, usa los canales de soporte disponibles en la plataforma.</p>
 ` }
 
   }

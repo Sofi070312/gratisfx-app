@@ -8,7 +8,7 @@ window.GFX_LEGAL = {
   docs: {
 
 terminos: { titulo: "Términos y Condiciones", html: `
-<p><b>Versión 1.0 · Vigente desde el 18 de diciembre de 2026 · gratisfx.com</b></p>
+<p><b>Versión 1.0 · Vigente desde el 20 de diciembre de 2026 · gratisfx.com</b></p>
 
 <h3>1. Aceptación y alcance</h3>
 <p>Estos Términos y Condiciones regulan el acceso y uso de GratisFX: su página web, su dashboard, su aplicación web, sus alertas de mercado, herramientas, recursos educativos y canales de comunicación.</p>

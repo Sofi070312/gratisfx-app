@@ -134,6 +134,7 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
   <section class="view" id="v-tv" hidden>
     <div class="card"><div class="row"><h2 style="font-size:1.1rem">Accesos a scanners (TradingView)</h2><button class="gh" id="tv_ref">Revisar ahora</button></div>
       <p class="sub">Quien sube de nivel pide su acceso desde el dashboard y te llega un aviso a Telegram. Actívalo en TradingView y márcalo aquí. Si el saldo baja, tiene 24 horas para recuperarlo; vencido el plazo pasa a «Por retirar» y te llega otro aviso. «Revisar ahora» recalcula con el último CSV.</p>
+      <div id="tvmsg"></div>
       <div id="tvl"></div></div>
   </section>
   <section class="view" id="v-inbox" hidden>
@@ -250,9 +251,17 @@ async function loadIntentos(){
 $("intref").onclick = loadIntentos;
 var TVL = {pending:"Por activar", revoke:"Por retirar", warn:"En aviso de 24 h", active:"Activos"};
 function tvFmt(ms){ return ms ? new Date(ms).toLocaleString() : "—"; }
-async function loadTv(sweep){
+function tvSwText(sw){
+  if(!sw) return "<div style='color:var(--bad);margin-top:10px'><b>La revisión no devolvió resultado.</b> Revisa que pegaste la última versión de gfx-api.js y de gfx-tv.js en Wix y que publicaste el sitio.</div>";
+  if(sw.error) return "<div style='color:var(--bad);margin-top:10px'><b>La revisión falló:</b> "+esc(sw.error)+"</div>";
+  var s = sw.sent || {}, sent = (s.warn||0)+(s.pendingLow||0)+(s.pendingCancelled||0)+(s.revoke||0)+(s.pending||0)+(s.cancelled||0);
+  return "<div class='sub' style='margin-top:10px'><b style='color:var(--paper)'>Revisión hecha.</b> Accesos revisados: "+sw.checked+" · con saldo bajo el nivel: "+sw.below+" · pasaron a aviso: "+sw.warned+" · por retirar: "+sw.toRevoke+" · solicitudes sin saldo: "+sw.pendingLow+" · recuperados: "+sw.recovered+(sw.noBroker ? " · sin fila en el CSV (no se tocan): "+sw.noBroker : "")+". Avisos enviados a Telegram: "+sent+".</div>";
+}
+async function loadTv(sweep, announce){
   var r = await api("GET","admin_tv",{q: sweep ? {sweep:"1"} : null});
   if(r.status!==200){ if(sweep) $("tvl").innerHTML = "<div class='sub' style='color:var(--bad)'>No se pudo leer ("+esc(errTxt(r))+"). ¿Creaste la colección AccesosTV, pegaste gfx-tv.js y publicaste el sitio?</div>"; return; }
+  var sw = r.json.swept;
+  if(announce || (sw && sw.error)){ $("tvmsg").innerHTML = tvSwText(sw); if(announce) toast(sw && !sw.error ? "Revisión hecha" : "La revisión falló"); }
   var items = r.json.items, todo = items.filter(function(i){ return i.status==="pending" || i.status==="revoke"; }).length;
   $("ctv").hidden = !todo; $("ctv").textContent = todo;
   var out = "";
@@ -260,17 +269,19 @@ async function loadTv(sweep){
     var list = items.filter(function(i){ return i.status===st; });
     out += "<h3 style='font-size:1rem;margin:16px 0 4px'>"+TVL[st]+" ("+list.length+")</h3>";
     if(!list.length){ out += "<div class='sub'>Nada por aquí.</div>"; return; }
-    out += "<div style='overflow-x:auto'><table><tr><th>Scanner</th><th>Usuario de TradingView</th><th>Persona</th><th>"+(st==="warn" ? "Vence" : "Desde")+"</th><th></th></tr>" + list.map(function(i){
+    out += "<div style='overflow-x:auto'><table><tr><th>Scanner</th><th>Usuario de TradingView</th><th>Persona</th><th>Saldo</th><th>Fecha</th><th></th></tr>" + list.map(function(i){
       var id = esc(i.id), a = "";
       if(st==="pending") a = "<button class='ok' data-a='activate' data-id='"+id+"'>Activado</button><button class='no' data-a='reject' data-id='"+id+"'>Rechazar</button>";
       if(st==="revoke") a = "<button class='ok' data-a='revoked' data-id='"+id+"'>Retirado</button>";
       if(st==="warn" || st==="active") a = "<button class='gh' data-a='revoked' data-id='"+id+"'>Retirar</button>";
       if((st==="pending" || st==="revoke") && !i.tgOk) a += "<button class='gh' data-a='resend' data-id='"+id+"'>Reenviar a Telegram</button>";
-      return "<tr><td>"+esc(i.scannerName)+"</td><td><b>"+esc(i.tvUser)+"</b></td><td>"+esc(i.email)+"<br><span class='sub'>"+esc(i.account)+"</span></td><td>"+tvFmt(st==="warn" ? i.until : i.updatedAt)+"</td><td><div class='acts' style='margin:0'>"+a+"</div></td></tr>";
+      var bal = i.capital==null ? "—" : (i.low ? "<span style='color:var(--warn)'><b>$"+i.capital+"</b> · pide $"+i.need+"<br>saldo bajo</span>" : "$"+i.capital+"<br><span class='sub'>pide $"+i.need+"</span>");
+      var warn = (st==="pending" && i.low) ? "<br><b style='color:var(--warn)'>No lo actives: el saldo no alcanza</b>" : "";
+      return "<tr><td>"+esc(i.scannerName)+"</td><td><b>"+esc(i.tvUser)+"</b></td><td>"+esc(i.email)+"<br><span class='sub'>"+esc(i.account)+"</span>"+warn+"</td><td>"+bal+"</td><td>"+(i.until ? "vence<br>"+tvFmt(i.until) : tvFmt(i.updatedAt))+"</td><td><div class='acts' style='margin:0'>"+a+"</div></td></tr>";
     }).join("") + "</table></div>";
   });
   var closed = items.filter(function(i){ return i.status==="revoked" || i.status==="rejected"; }).slice(0,15);
-  if(closed.length) out += "<details style='margin-top:16px'><summary class='sub'>Historial reciente ("+closed.length+")</summary><table>" + closed.map(function(i){ return "<tr><td>"+esc(i.scannerName)+"</td><td>"+esc(i.tvUser)+"</td><td>"+(i.status==="revoked" ? "Retirado" : "Rechazado")+"</td><td>"+tvFmt(i.updatedAt)+"</td></tr>"; }).join("") + "</table></details>";
+  if(closed.length) out += "<details style='margin-top:16px'><summary class='sub'>Historial reciente ("+closed.length+")</summary><table>" + closed.map(function(i){ return "<tr><td>"+esc(i.scannerName)+"</td><td>"+esc(i.tvUser)+"</td><td>"+(i.status==="revoked" ? "Retirado" : (i.note==="saldo_insuficiente" ? "Cancelado por saldo" : "Rechazado"))+"</td><td>"+tvFmt(i.updatedAt)+"</td></tr>"; }).join("") + "</table></details>";
   $("tvl").innerHTML = out;
   $("tvl").querySelectorAll("button[data-a]").forEach(function(b){ b.onclick = function(){ tvAct(b.getAttribute("data-a"), b.getAttribute("data-id")); }; });
 }
@@ -285,7 +296,7 @@ async function tvAct(a, id){
   }
   if(r.status===200){ toast("Listo"); loadTv(false); } else toast("No se pudo ("+errTxt(r)+")");
 }
-$("tv_ref").onclick = function(){ loadTv(true); };
+$("tv_ref").onclick = function(){ $("tvmsg").innerHTML = "<div class='sub' style='margin-top:10px'>Revisando…</div>"; loadTv(true, true); };
 var SB = [], LANDING = (window.GFX && GFX.LANDING_URL) || "https://gfx.astropips.com/";
 function sbLink(code){ return LANDING.replace(/\/?$/, "/") + "?ref=" + code; }
 function sbClear(){ ["sb_code","sb_name","sb_link","sb_acc","sb_bot","sb_parent"].forEach(function(k){ $(k).value = ""; }); $("sb_active").value = "1"; $("sb_code").disabled = false; $("sb_msg").innerHTML = ""; }

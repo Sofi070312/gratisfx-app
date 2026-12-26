@@ -297,7 +297,7 @@ async function tvAct(a, id){
   if(r.status===200){ toast("Listo"); loadTv(false); } else toast("No se pudo ("+errTxt(r)+")");
 }
 $("tv_ref").onclick = function(){ $("tvmsg").innerHTML = "<div class='sub' style='margin-top:10px'>Revisando…</div>"; loadTv(true, true); };
-var SB = [], LANDING = (window.GFX && GFX.LANDING_URL) || "https://gfx.astropips.com/";
+var SB = [], LANDING = (window.GFX && GFX.LANDING_URL) || "https://gratisfx.com/";
 function sbLink(code){ return LANDING.replace(/\/?$/, "/") + "?ref=" + code; }
 function sbClear(){ ["sb_code","sb_name","sb_link","sb_acc","sb_bot","sb_parent"].forEach(function(k){ $(k).value = ""; }); $("sb_active").value = "1"; $("sb_code").disabled = false; $("sb_msg").innerHTML = ""; }
 async function loadSubib(){
@@ -469,7 +469,7 @@ $("go").onclick = async function(){
   var r = await api("GET","admin_stats");
   if(r.status===200){ try{ sessionStorage.setItem("gfx_admin", KEY); }catch(e){} $("key").value=""; $("lmsg").innerHTML=""; enter(); }
   else if(r.status===403) logout("Clave incorrecta.");
-  else if(r.status===0) logout("No se pudo conectar con la API. Revisa tu conexión y que abras el panel desde gfx.astropips.com.");
+  else if(r.status===0) logout("No se pudo conectar con la API. Revisa tu conexión y que abras el panel desde app.gratisfx.com.");
   else logout("La API respondió con un error ("+r.status+"). Revisa que hayas pegado y publicado la última versión de gfx-api.js en Wix.");
 };
 $("key").onkeydown = function(e){ if(e.key==="Enter") $("go").click(); };

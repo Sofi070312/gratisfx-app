@@ -111,6 +111,8 @@ nav i{display:block;font-style:normal;font-size:1.25rem;line-height:1.2}
 .ici{width:1.1em;height:1.1em;vertical-align:-.2em}
 .ok{color:var(--g)}
 nav .ic{width:22px;height:22px;margin:0 auto}
+.calcb{margin-top:10px}
+#cres{margin-top:12px}#cres .big{font:700 2rem Georgia,serif;color:var(--g2)}#cres p{margin:6px 0 0}#cres .tp{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:.9rem}
 </style>
 </head>
 <body>
@@ -136,6 +138,7 @@ nav .ic{width:22px;height:22px;margin:0 auto}
 <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5.5 13.5H11L10 21l7.5-10.5H12z"/></symbol>
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.4"/><path d="M8.5 7.5h7"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></symbol>
 </defs></svg>
 <div id="toast" role="status" aria-live="polite"></div>
 <header><div class="wrap"><span class="brand"><span class="g">GratisFX</span></span><span style="display:flex;gap:8px;align-items:center"><button type="button" id="instbtn" class="instb">Instalar app</button></span></div></header>
@@ -235,6 +238,21 @@ nav .ic{width:22px;height:22px;margin:0 auto}
   </div>
 </div>
 
+<div id="cmodal" class="imodal" hidden role="dialog" aria-modal="true" aria-labelledby="cttl">
+  <div class="ibox">
+    <button type="button" class="iclose" id="cclose" aria-label="Cerrar">&times;</button>
+    <h2 id="cttl" style="font-size:1.25rem;padding-right:28px">Calculadora de lotaje</h2>
+    <p class="sub" id="csig" style="margin-top:2px;font-size:.88rem"></p>
+    <label for="cacc">Tamaño de tu cuenta (USD)</label><input id="cacc" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej. 1000">
+    <label for="crisk">Riesgo que toleras por operación (%)</label><input id="crisk" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej. 1">
+    <div class="chips" id="cchips" role="group" aria-label="Riesgo sugerido" style="margin-top:8px"></div>
+    <label for="cpip" id="cpl">Valor de 1 pip por 1 lote (USD)</label><input id="cpip" type="text" inputmode="decimal" autocomplete="off">
+    <p class="small" style="margin-top:4px">Aproximado con el contrato estándar. Si tu broker usa otro tamaño, corrígelo aquí y se recordará para este activo.</p>
+    <div id="cres" class="card" aria-live="polite"></div>
+    <p class="small">Cálculo aproximado. Antes de operar, verifica el tamaño de contrato y el valor del pip en tu broker. No es asesoría financiera ni garantiza resultados.</p>
+  </div>
+</div>
+
 <div id="imodal" class="imodal" hidden role="dialog" aria-modal="true" aria-labelledby="ittl">
   <div class="ibox">
     <button type="button" class="iclose" id="iclose" aria-label="Cerrar">&times;</button>
@@ -320,7 +338,7 @@ function sigCard(g){
   if(g.t3) boxes.push(lvBox("TP3",g.t3,h.tp3,"tp"));
   var note = pend ? "<div class='sub' style='margin-top:8px'><b style='color:var(--paper)'>Por programar:</b> coloca una orden "+(g.order||"pendiente")+" en "+g.e+". Se activa cuando el precio llegue a ese nivel; mientras tanto, no entres a mercado.</div>"
            : (g.order && g.actAt ? "<div class='sub' style='margin-top:8px'>Orden "+g.order+" activada a las "+hhmm(g.actAt)+": ya está en el mercado.</div>" : "");
-  return "<div class='card sig"+(pend?" pend":"")+"'>"+head+"<span class='stat "+st.cls+"'>"+st.txt+"</span>"+note+"<div class='lv' style='--n:"+boxes.length+"'>"+boxes.join("")+"</div><div class='when'>"+whenTxt(g.ts)+"</div></div>";
+  return "<div class='card sig"+(pend?" pend":"")+"'>"+head+"<span class='stat "+st.cls+"'>"+st.txt+"</span>"+note+"<div class='lv' style='--n:"+boxes.length+"'>"+boxes.join("")+"</div><div class='when'>"+whenTxt(g.ts)+"</div>"+calcBtn(g)+"</div>";
 }
 /* 0 = activa (no ha tocado TP ni SL), 1 = objetivo logrado (ya tocó algún TP y sigue abierta), 2 = cerrada */
 function stage(g){
@@ -658,6 +676,78 @@ $("icopy").onclick = function(){
 };
 if(isStandalone()){ $("instbtn").hidden = true; $("instbtn2").hidden = true; }
 $("supbtn").href = SUPPORT_URL || "#";
+
+/* ---- calculadora de lotaje (aproximada) ---- */
+var QUSD = {EUR:1.08, GBP:1.27, AUD:0.65, NZD:0.60, CAD:0.73, CHF:1.12, JPY:0.0067, USD:1};   // equivalencias aproximadas a USD, solo para pares cruzados
+function num(v){ var n = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(n) ? n : NaN; }
+function m2(n){ return Number(n).toLocaleString("es-CO", {minimumFractionDigits:2, maximumFractionDigits:2}); }
+/* tamaño del pip (o punto) y cuánto vale en USD mover 1.0 de precio con 1 lote; contrato estándar, puede variar según el broker */
+function specOf(sym, price){
+  var s = String(sym).toUpperCase();
+  if(s === "XAUUSD") return {unit:"pips", size:0.1, perUnit:100};
+  if(/^(NAS100|US30|SPX500)$/.test(s) || /^(BTC|ETH)USD$/.test(s)) return {unit:"puntos", size:1, perUnit:1};
+  if(/^[A-Z]{6}$/.test(s)){
+    var b = s.slice(0,3), q = s.slice(3);
+    return {unit:"pips", size: q === "JPY" ? 0.01 : 0.0001, perUnit: q === "USD" ? 100000 : (b === "USD" ? 100000 / price : 100000 * (QUSD[q] || 1))};
+  }
+  return {unit:"puntos", size:1, perUnit:1};
+}
+function calcBtn(g){
+  if(g.kind === "prealert" || stage(g) === 2 || !(num(g.e) > 0) || !(num(g.sl) > 0)) return "";
+  return "<div class='calcb'><button type='button' class='btn ghost sm' data-calc='" + g.id + "'><svg class='ic ici' aria-hidden='true'><use href='#i-calc'/></svg> Calculadora de lotaje</button></div>";
+}
+var CS = null;
+function cload(k){ try{ return JSON.parse(localStorage.getItem(k) || "{}") || {}; }catch(e){ return {}; } }
+function csave(k, o){ try{ localStorage.setItem(k, JSON.stringify(o)); }catch(e){} }
+function defPip(g){ var sp = specOf(g.s, num(g.e)); return sp.size * sp.perUnit; }
+function openCalc(id){
+  var g = S.sigs.filter(function(x){ return x.id === id; })[0]; if(!g) return;
+  CS = g; var sv = cload("gfx_calc"), ov = cload("gfx_calc_pip")[g.s], sp = specOf(g.s, num(g.e));
+  $("csig").textContent = g.s + (g.side ? " · " + g.side : "") + " · Entrada " + g.e + " · Stop " + g.sl;
+  $("cacc").value = sv.acc || ""; $("crisk").value = sv.risk || "1";
+  $("cpl").textContent = "Valor de 1 " + (sp.unit === "pips" ? "pip" : "punto") + " por 1 lote (USD)";
+  $("cpip").value = ov || defPip(g).toFixed(2);
+  $("cmodal").hidden = false; calc(); $("cacc").focus({preventScroll:true});
+}
+function calc(){
+  var g = CS; if(!g) return;
+  var acc = num($("cacc").value), risk = num($("crisk").value), vpp = num($("cpip").value), e = num(g.e), sl = num(g.sl), out = $("cres");
+  var sp = specOf(g.s, e), size = sp.size, unit = sp.unit;
+  var d0 = defPip(g); if(Math.abs(vpp - d0) <= 0.005) vpp = d0;   // el campo muestra 2 decimales; si no lo cambiaste, se usa el valor exacto
+  if(!(acc > 0) || !(risk > 0) || risk > 100){ out.innerHTML = "<span class='sub'>Escribe el tamaño de tu cuenta y el porcentaje de riesgo.</span>"; return; }
+  if(!(vpp > 0)){ out.innerHTML = "<span class='sub'>Escribe cuánto vale 1 " + (unit === "pips" ? "pip" : "punto") + " por lote.</span>"; return; }
+  var pips = Math.abs(e - sl) / size;
+  if(!(pips > 0)){ out.innerHTML = "<span class='sub'>El stop está igual a la entrada: no se puede calcular.</span>"; return; }
+  var riskUsd = acc * risk / 100, lots = Math.floor(riskUsd / (pips * vpp) * 100 + 1e-9) / 100, h = "";
+  if(lots < 0.01){
+    var minR = pips * vpp * 0.01;
+    h = "<div class='big'>Menos de 0.01 lotes</div><p class='sub'>Con este stop, el lote mínimo (0.01) arriesgaría aprox. $" + m2(minR) + " (" + m2(minR / acc * 100) + "% de tu cuenta), más de lo que quieres arriesgar ($" + m2(riskUsd) + "). Baja el riesgo o evita esta señal.</p>";
+  } else {
+    var real = lots * pips * vpp;
+    h = "<div class='big'>" + lots.toFixed(2) + " lotes</div><p class='sub'>Si toca el stop, pierdes aprox. $" + m2(real) + " (" + m2(real / acc * 100) + "% de tu cuenta). El stop está a " + m2(pips) + " " + unit + " de la entrada.</p>";
+    [["TP 1", g.t1], ["TP 2", g.t2], ["TP 3", g.t3]].forEach(function(t){
+      var tp = num(t[1]); if(!(tp > 0)) return;
+      var d = Math.abs(tp - e) / size;
+      h += "<div class='tp'><span>" + t[0] + " (" + t[1] + ")</span><b>+$" + m2(lots * d * vpp) + " · " + m2(d / pips) + "R</b></div>";
+    });
+  }
+  if(risk > 3) h += "<p class='small'>Riesgo alto: muchos traders usan entre 0.5% y 2% por operación.</p>";
+  out.innerHTML = h;
+  csave("gfx_calc", {acc: $("cacc").value, risk: $("crisk").value});
+  var map = cload("gfx_calc_pip");
+  if(Math.abs(vpp - d0) > 0.005) map[g.s] = $("cpip").value; else delete map[g.s];
+  csave("gfx_calc_pip", map);
+}
+[0.5, 1, 2, 3].forEach(function(v){
+  var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = v + "%";
+  b.onclick = function(){ $("crisk").value = String(v); calc(); }; $("cchips").appendChild(b);
+});
+["cacc", "crisk", "cpip"].forEach(function(id){ $(id).addEventListener("input", calc); });
+$("feed").addEventListener("click", function(e){ var b = e.target.closest("[data-calc]"); if(b) openCalc(b.getAttribute("data-calc")); });
+function closeCalc(){ $("cmodal").hidden = true; CS = null; }
+$("cclose").onclick = closeCalc;
+$("cmodal").addEventListener("click", function(e){ if(e.target === $("cmodal")) closeCalc(); });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeCalc(); });
 
 /* ---- documentos legales: se ven solo al tocar el enlace ---- */
 function openDoc(k){
